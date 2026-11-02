@@ -147,7 +147,7 @@
                             <h2 style={{fontSize:20,fontWeight:800,marginBottom:8,color:'#EF4444'}}>App-Fehler</h2>
                             <p style={{fontSize:13,color:'#9CA3AF',marginBottom:16,lineHeight:1.5}}>Die App konnte nicht geladen werden. Das kann an beschädigten gespeicherten Daten liegen.</p>
                             <pre style={{fontSize:10,color:'#F87171',background:'rgba(239,68,68,.1)',padding:12,borderRadius:8,maxHeight:200,overflow:'auto',marginBottom:16,whiteSpace:'pre-wrap'}}>{String((this.state.err && this.state.err.message) || this.state.err)}</pre>
-                            <button onClick={() => { try { localStorage.clear(); } catch(e){} location.reload(); }} style={{padding:'14px 20px',borderRadius:14,background:'#8B5CF6',color:'#fff',border:'none',fontWeight:700,cursor:'pointer',fontSize:14}}>Alle Daten löschen und neu starten</button>
+                            <button onClick={() => location.reload()} style={{padding:'14px 20px',borderRadius:14,background:'#8B5CF6',color:'#fff',border:'none',fontWeight:700,cursor:'pointer',fontSize:14}}>Neu laden (ohne Daten zu löschen)</button>
                         </div>
                     );
                 }
@@ -386,6 +386,8 @@
 
         function AppProvider({ children }) {
             const [state, setState] = useState({ ...INITIAL, darkMode: true, ready: false });
+            const [loadError, setLoadError] = useState(null);
+            const persistenceAllowed = useRef(false);
             const [toast, setToast] = useState(null);
             const [celebrate, setCelebrate] = useState(false);
 
@@ -411,23 +413,28 @@
 
             useEffect(() => {
                 const t = setTimeout(() => {
-                    let data = {};
-                    const raw = store.get(STORAGE_KEY);
-                    if (raw) {
-                        try {
+                    try {
+                        let data = {};
+                        const raw = store.get(STORAGE_KEY);
+                        if (raw !== null) {
                             const parsed = JSON.parse(raw);
-                            if (isValidData(parsed)) data = parsed;
-                            else store.del(STORAGE_KEY);
-                        } catch (e) { store.del(STORAGE_KEY); }
+                            if (!isValidData(parsed)) throw new Error('Invalid stored data');
+                            data = parsed;
+                        }
+                        if (Array.isArray(data.wishlist)) {
+                            data.wishlist = data.wishlist.map(w => ({
+                                icon: 'star', category: 'Sonstiges', image: '', priority: false, createdAt: Date.now(),
+                                ...w
+                            }));
+                        }
+                        const streakState = calculateStreakState(data);
+                        persistenceAllowed.current = true;
+                        setState(s => ({ ...s, ...data, ...streakState, ready: true }));
+                    } catch (e) {
+                        // Keep the original value untouched, including by the persistence effect.
+                        persistenceAllowed.current = false;
+                        setLoadError(new Error('Die gespeicherten Finanzdaten konnten nicht sicher geladen werden. Sie bleiben unverändert; automatisches Speichern ist gesperrt.'));
                     }
-                    if (Array.isArray(data.wishlist)) {
-                        data.wishlist = data.wishlist.map(w => ({
-                            icon: 'star', category: 'Sonstiges', image: '', priority: false, createdAt: Date.now(),
-                            ...w
-                        }));
-                    }
-                    const streakState = calculateStreakState(data);
-                    setState(s => ({ ...s, ...data, ...streakState, ready: true }));
                 }, 400);
                 return () => clearTimeout(t);
             }, []);
@@ -523,7 +530,7 @@
             }, [state.ready, state.graceExpiresAt]);
 
             useEffect(() => {
-                if (!state.ready) return;
+                if (!state.ready || !persistenceAllowed.current) return;
                 const { darkMode, ready, ...persist } = state;
                 store.set(STORAGE_KEY, JSON.stringify(persist));
             }, [state]);
@@ -814,6 +821,7 @@
                 setWishPriority, applyWishToSavings, celebrate, updateProfile
             }), [state, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, updateBgColor, downloadBackup, resetAll, toggleDark, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, updateGamingLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile]);
 
+            if (loadError) throw loadError;
             return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
         }
 
