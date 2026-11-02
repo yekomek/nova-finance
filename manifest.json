@@ -1,0 +1,139 @@
+{
+  "schema": "nova-finance-codex-handoff/1.0",
+  "package_date": "2026-11-02",
+  "purpose": "Direct continuation of DeepSeek single-file Nova Finance HTML in Codex; no AI Harness",
+  "source_snapshot": {
+    "path": "baseline/deepseek_html_20261023_8d53da (6).html",
+    "size_bytes": 253459,
+    "sha256": "609E6D719437B6B4ED4D375EFC5A9C3449407A8DFDCD0E1B993C3CC367E141A6",
+    "evidence": "Uploaded HTML file; static inspection only"
+  },
+  "working_copy": {
+    "path": "app/nova-finance.html",
+    "sha256_at_handoff": "609E6D719437B6B4ED4D375EFC5A9C3449407A8DFDCD0E1B993C3CC367E141A6"
+  },
+  "user_reported_backup_NOT_INCLUDED": {
+    "filename": "nova_backup_2026-10-24.json",
+    "size_bytes": 6718,
+    "sha256": "A75CE3085696B0D1A5905CD6F04E338853979836B5DBB120082166A4E76352FE",
+    "last_compared": "2026-10-24",
+    "notice": "User-side backup, not accessible in package, may be stale now"
+  },
+  "source_priority": "baseline HTML > work copy (initially same) > new code-grounded docs > historical DeepSeek shells",
+  "browser_tests_run": false,
+  "build_tests_run": false,
+  "source_modified": false,
+  "historical_docs_authoritative": false,
+  "files": [
+    {
+      "path": ".gitignore",
+      "size_bytes": 254,
+      "sha256": "311C92E37B476C5D5640550FE65BA62A4977CC279370B4D5EA3BD7BE5400CA1C"
+    },
+    {
+      "path": "AGENTS.md",
+      "size_bytes": 2613,
+      "sha256": "E5C500B73BA8A9F2D0F608449049527CC45167ACE11752ABA014762269837E93"
+    },
+    {
+      "path": "CODEX_STARTPROMPT.md",
+      "size_bytes": 2108,
+      "sha256": "6C35D7325503AD9F8644642A838E0F498E47AD9DBCC6E8CE554E9DD635EF8BFB"
+    },
+    {
+      "path": "START_HIER.md",
+      "size_bytes": 3262,
+      "sha256": "AB89E48745352B46AA17909B5C83ED254C08660613964EC40A3CA9DAA0F7FDE0"
+    },
+    {
+      "path": "app/nova-finance.html",
+      "size_bytes": 253459,
+      "sha256": "609E6D719437B6B4ED4D375EFC5A9C3449407A8DFDCD0E1B993C3CC367E141A6"
+    },
+    {
+      "path": "archiv/alte_deepseek_dokumente/01_Funktionale_Spezifikation.md",
+      "size_bytes": 52,
+      "sha256": "B78AD005C0D3332615B3CA32264D5DE0FB033DBB2C9D143424D34901C4352C8A"
+    },
+    {
+      "path": "archiv/alte_deepseek_dokumente/02_UI_UX_Spezifikation.md",
+      "size_bytes": 18081,
+      "sha256": "78B90214CE9201BE8C81B6B3CB109C874F1384A91928CE3DB3AEB5AE2FDF987F"
+    },
+    {
+      "path": "archiv/alte_deepseek_dokumente/03_Quellcode_Dokumentation.md",
+      "size_bytes": 18908,
+      "sha256": "68FCFC535A02AA6245D85A168A3895A009322EAF93A4C1DA70787BC1DCC600EE"
+    },
+    {
+      "path": "archiv/alte_deepseek_dokumente/04_Technische_Architektur.md",
+      "size_bytes": 26472,
+      "sha256": "ED0CD6F7F9C9CE10ECDD5B3BB9E556535B9255F030826EBC9CEF77C629A456BC"
+    },
+    {
+      "path": "archiv/alte_deepseek_dokumente/05_Datenmodell.md.md",
+      "size_bytes": 26231,
+      "sha256": "E0260585F836B496B707021E34B1A644ADDD64220A9AC9AD623CE66397C97598"
+    },
+    {
+      "path": "archiv/alte_deepseek_dokumente/06_Entwicklungsstand.md",
+      "size_bytes": 31608,
+      "sha256": "386787F44BA1BA34BFF72BEC9002DF6B0EEAC968D3C898A821BF66BC92C49098"
+    },
+    {
+      "path": "archiv/alte_deepseek_dokumente/ACHTUNG_NICHT_AUTORITATIV.md",
+      "size_bytes": 739,
+      "sha256": "7F8B496F5245BAEBE591AC387F4F7A08B4322B6A464E168B8E2DB4D94F3B03E4"
+    },
+    {
+      "path": "baseline/deepseek_html_20261023_8d53da (6).html",
+      "size_bytes": 253459,
+      "sha256": "609E6D719437B6B4ED4D375EFC5A9C3449407A8DFDCD0E1B993C3CC367E141A6"
+    },
+    {
+      "path": "docs/00_Quellen_und_Nachweisstatus.md",
+      "size_bytes": 2010,
+      "sha256": "AC56BD4CDA92477E399E1D1F585E9CA2D2AE80A4F83E7E4E9DB4E1DE23472718"
+    },
+    {
+      "path": "docs/01_Funktionaler_Iststand.md",
+      "size_bytes": 2713,
+      "sha256": "D9CE2BE30326B95E6D6F78F6E54F47CD81195DADA5695B80C0CF65D97CEC936A"
+    },
+    {
+      "path": "docs/02_Technik_und_Datenmodell.md",
+      "size_bytes": 3245,
+      "sha256": "9002B0372A7677A989694055A6923AC895B656BD33A24CB76A8B76598AC4D5DC"
+    },
+    {
+      "path": "docs/03_Risiken_und_Tests.md",
+      "size_bytes": 3270,
+      "sha256": "82898854E349844631941737582EAC59F4FFB6D1DC1A93C5342BFF84ED9C2DA4"
+    },
+    {
+      "path": "docs/04_Anforderungsbacklog.md",
+      "size_bytes": 1782,
+      "sha256": "160E4DE35CAA9AB73A794D200862AAA9840AC17E7A5332D717DCEBAA9454D0FD"
+    },
+    {
+      "path": "docs/05_Uebernahmeplan_und_Gates.md",
+      "size_bytes": 2349,
+      "sha256": "9A0A0956A0BC5DB54A6C0D0DD5CA6848AE7C1A1884239E0A26B441E9B13EA9C3"
+    },
+    {
+      "path": "docs/06_Bekannte_Quellenluecken.md",
+      "size_bytes": 1216,
+      "sha256": "90D42468E047566D688F66924E4A70BAE7ED1833635259FE8EB8B1F60D7FE6A1"
+    },
+    {
+      "path": "tools/verify-baseline.ps1",
+      "size_bytes": 1178,
+      "sha256": "4ACBD7779DE08BD78B3054A8D3CF7A3351147DECA1207D75B0C2457A9F0DFAF5"
+    }
+  ],
+  "excluded_private_data": [
+    "user backup JSON",
+    "DeepSeek conversations export",
+    "browser localStorage values"
+  ]
+}

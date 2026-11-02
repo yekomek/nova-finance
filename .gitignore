@@ -1,0 +1,15 @@
+# Private Finanz-/Browserdaten: niemals versionieren.
+data/private/
+private/
+*.env
+.env*
+!*.env.example
+nova_backup_*.json
+*App-Datenbackup*.json
+*Entwicklungsstand Backup*.json
+*Deepseek Conversations*.json
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
