@@ -1,0 +1,127 @@
+name: Nova Finance – Projektstatus per Issue-Label
+
+# Die GitHub-Projects-Standardworkflows verwalten Ideen, Review und Erledigt.
+# Diese Action ergänzt ausschließlich Freigegeben und In Entwicklung.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  update-project-status:
+    if: >-
+      github.repository == 'yekomek/nova-finance' &&
+      github.event.issue.state == 'open' &&
+      (github.event.label.name == 'workflow:freigegeben' ||
+       github.event.label.name == 'workflow:in-entwicklung')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.NOVA_PROJECTS_TOKEN }}
+      PROJECT_OWNER: yekomek
+      PROJECT_NAME: Nova Finance – Development
+      ISSUE_ID: ${{ github.event.issue.node_id }}
+      LABEL_NAME: ${{ github.event.label.name }}
+
+    steps:
+      - name: Projektstatus aktualisieren
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo 'Fehler: Repository-Secret NOVA_PROJECTS_TOKEN fehlt.' >&2
+            exit 1
+          fi
+
+          case "$LABEL_NAME" in
+            workflow:freigegeben)     target_status='Freigegeben' ;;
+            workflow:in-entwicklung) target_status='In Entwicklung' ;;
+            *) echo 'Nicht unterstütztes Label.' >&2; exit 1 ;;
+          esac
+
+          # Projekttitel und Statusoptionen bei jeder Ausführung lesen,
+          # damit keine dauerhaft gespeicherten GraphQL-IDs veralten.
+          projects="$(gh api graphql \
+            -f query='query($owner: String!, $search: String!) {
+              user(login: $owner) {
+                projectsV2(first: 100, query: $search) {
+                  nodes {
+                    id
+                    title
+                    field(name: "Status") {
+                      ... on ProjectV2SingleSelectField {
+                        id
+                        options { id name }
+                      }
+                    }
+                  }
+                }
+              }
+            }' \
+            -f owner="$PROJECT_OWNER" -f search='Nova Finance')"
+
+          project_id="$(jq -r --arg title "$PROJECT_NAME" \
+            '.data.user.projectsV2.nodes[] | select(.title == $title) | .id' \
+            <<< "$projects")"
+          field_id="$(jq -r --arg title "$PROJECT_NAME" \
+            '.data.user.projectsV2.nodes[] | select(.title == $title) | .field.id // empty' \
+            <<< "$projects")"
+          option_id="$(jq -r --arg title "$PROJECT_NAME" --arg status "$target_status" \
+            '.data.user.projectsV2.nodes[] | select(.title == $title) | .field.options[] | select(.name == $status) | .id' \
+            <<< "$projects")"
+
+          if [[ -z "$project_id" || -z "$field_id" || -z "$option_id" ]]; then
+            echo 'Fehler: Benutzerprojekt, Statusfeld oder Statusoption nicht gefunden.' >&2
+            exit 1
+          fi
+
+          # Das Issue wird bereits vom integrierten Auto-add-Workflow hinzugefügt.
+          # Kurze Wiederholungen fangen verzögertes Auto-add ab; kein zweiter Eintrag.
+          item_id=''
+          for attempt in 1 2 3 4 5; do
+            issue_projects="$(gh api graphql \
+              -f query='query($issue: ID!) {
+                node(id: $issue) {
+                  ... on Issue {
+                    projectItems(first: 100) {
+                      nodes { id project { id } }
+                    }
+                  }
+                }
+              }' \
+              -f issue="$ISSUE_ID")"
+            item_id="$(jq -r --arg project "$project_id" \
+              '.data.node.projectItems.nodes[] | select(.project.id == $project) | .id' \
+              <<< "$issue_projects")"
+            if [[ -n "$item_id" ]]; then break; fi
+            if [[ "$attempt" -lt 5 ]]; then sleep 3; fi
+          done
+
+          if [[ -z "$item_id" ]]; then
+            echo 'Fehler: Issue ist noch nicht im Nova-Finance-Projekt. Erst hinzufügen, dann Label erneut setzen.' >&2
+            exit 1
+          fi
+
+          result="$(gh api graphql \
+            -f query='mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+              updateProjectV2ItemFieldValue(input: {
+                projectId: $project
+                itemId: $item
+                fieldId: $field
+                value: { singleSelectOptionId: $option }
+              }) { projectV2Item { id } }
+            }' \
+            -f project="$project_id" -f item="$item_id" \
+            -f field="$field_id" -f option="$option_id")"
+
+          updated="$(jq -r '.data.updateProjectV2ItemFieldValue.projectV2Item.id // empty' \
+            <<< "$result")"
+          if [[ -z "$updated" ]]; then
+            echo 'Fehler: Projektstatus wurde nicht bestätigt.' >&2
+            exit 1
+          fi
+
+          echo "Issue-Status erfolgreich auf '$target_status' gesetzt."
