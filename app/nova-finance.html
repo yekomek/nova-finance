@@ -102,7 +102,11 @@
         .splash-sparkle { animation: sparkleRotate 4s ease-in-out infinite; transform-origin: 148px 60px; }
         .splash-progress { animation: progressFill 1800ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-        .chart-circle { transition: stroke-dashoffset 800ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease-out, stroke-width 300ms ease; }
+        .chart-circle { transition: opacity 300ms ease-out, stroke-width 300ms ease; }
+        .chart-circle-enter { animation: chartCircleEnter 800ms cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes chartCircleEnter {
+            from { stroke-dasharray: 0 var(--chart-circumference); }
+        }
         .chart-gauge { transition: stroke-dashoffset 1000ms cubic-bezier(0.22, 1, 0.36, 1); }
         .chart-segment { transition: width 1000ms cubic-bezier(0.22, 1, 0.36, 1), height 1000ms cubic-bezier(0.22, 1, 0.36, 1); }
 
@@ -940,6 +944,28 @@
                 return () => cancelAnimationFrame(rafRef.current);
             }, [value, decimals]);
             return <span ref={ref} className="tabular-nums">€{fmt(value, decimals)}</span>;
+        }
+
+        function AnimatedExpenseCurrency({ value, decimals = 2 }) {
+            const [display, setDisplay] = useState(0);
+            const current = useRef(0);
+            useEffect(() => {
+                const from = current.current;
+                const to = Number(value) || 0;
+                if (from === to) return;
+                const start = performance.now();
+                let frame;
+                const tick = (now) => {
+                    const progress = Math.min((now - start) / 950, 1);
+                    const eased = 1 - Math.pow(1 - progress, 3);
+                    current.current = progress === 1 ? to : from + (to - from) * eased;
+                    setDisplay(current.current);
+                    if (progress < 1) frame = requestAnimationFrame(tick);
+                };
+                frame = requestAnimationFrame(tick);
+                return () => cancelAnimationFrame(frame);
+            }, [value]);
+            return <span className="tabular-nums">€{fmt(display, decimals)}</span>;
         }
 
         function useChartAnim(isActive, delay = 100) {
@@ -2028,8 +2054,7 @@
             );
         }
 
-        function DonutChart({ categories, total, isActive, activeCategory, setActiveCategory }) {
-            const started = useChartAnim(isActive, 100);
+        function DonutChart({ categories, total, isActive, timeFilter, activeCategory, setActiveCategory }) {
             const R = 40, C = 2 * Math.PI * R;
             const segments = [];
             let off = 0;
@@ -2039,9 +2064,9 @@
             });
             return (
                 <div className="relative w-full h-full" onClick={() => setActiveCategory(null)}>
-                    <svg viewBox="0 0 100 100" className={`w-full h-full -rotate-90`}>
+                    <svg key={timeFilter} viewBox="0 0 100 100" className={`w-full h-full -rotate-90`} style={{ '--chart-circumference': C }}>
                         <circle cx="50" cy="50" r={R} fill="none" stroke="currentColor" strokeWidth="12" className="text-gray-200 dark:text-white/5" />
-                        {segments.map((seg, i) => {
+                        {segments.map(seg => {
                             const isSelected = activeCategory?.id === seg.id;
                             const isAnySelected = activeCategory !== null;
                             return (
@@ -2051,17 +2076,16 @@
                                     strokeWidth={isSelected ? 16 : 12} 
                                     strokeLinecap="round"
                                     strokeDasharray={`${seg.dash} ${C}`}
-                                    strokeDashoffset={started ? seg.offset : C}
+                                    strokeDashoffset={seg.offset}
                                     opacity={isAnySelected && !isSelected ? 0.3 : 1}
                                     onClick={(e) => { e.stopPropagation(); setActiveCategory(isSelected ? null : seg); }}
-                                    className={`chart-circle cursor-pointer ${isSelected ? 'drop-shadow-lg' : ''}`}
-                                    style={{ transitionDelay: started ? `${i * 150}ms` : '0ms' }}
+                                    className={`chart-circle cursor-pointer ${isActive ? 'chart-circle-enter' : ''} ${isSelected ? 'drop-shadow-lg' : ''}`}
                                 />
                             );
                         })}
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span className="text-3xl font-black text-app-text dark:text-white"><AnimatedCurrency value={activeCategory ? activeCategory.amount : total} decimals={0} /></span>
+                        <span className="text-3xl font-black text-app-text dark:text-white"><AnimatedExpenseCurrency value={activeCategory ? activeCategory.amount : total} decimals={0} /></span>
                         <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1">
                             {activeCategory ? activeCategory.name : 'Gesamt'}
                         </span>
@@ -2503,7 +2527,7 @@
                                     {chartIndex === 0 ? "Eingenommen" : "Ausgegeben"}
                                 </p>
                                 <h2 className="text-5xl font-black text-app-text dark:text-white tracking-tight">
-                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome} /> : <AnimatedCurrency value={filteredExpenses} />}
+                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
                                 </h2>
                             </div>
 
@@ -2547,7 +2571,7 @@
 
                                     <div className="w-full h-full shrink-0 flex items-center justify-center px-5">
                                         <div className="relative w-full max-w-[200px] aspect-square">
-                                            {hasData ? <DonutChart categories={filteredCategories} total={totalCat} isActive={chartIndex === 1} activeCategory={activeCategory} setActiveCategory={setActiveCategory} /> : <EmptyView icon="chart" title="Keine Daten" text="Füge Ausgaben hinzu." />}
+                                            {hasData ? <DonutChart categories={filteredCategories} total={totalCat} isActive={chartIndex === 1} timeFilter={timeFilter} activeCategory={activeCategory} setActiveCategory={setActiveCategory} /> : <EmptyView icon="chart" title="Keine Daten" text="Füge Ausgaben hinzu." />}
                                         </div>
                                     </div>
 
