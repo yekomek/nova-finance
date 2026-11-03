@@ -511,6 +511,8 @@
             { id: 'slate', name: 'Schiefer', hue: 215, saturation: 19 },
         ];
         const BACKGROUNDS = [
+            { id: 'white', name: 'Weiß', dark: '0 0% 100%', light: '0 0% 100%' },
+            { id: 'black', name: 'Schwarz', dark: '0 0% 0%', light: '0 0% 0%' },
             { id: 'blue', name: 'Blau', dark: '204 80% 16%', light: '204 57% 91%' },
             { id: 'green', name: 'Grün', dark: '164 86% 16%', light: '154 39% 91%' },
             { id: 'violet', name: 'Violett', dark: '261 43% 18%', light: '258 48% 93%' },
@@ -2172,7 +2174,7 @@
                         <legend className="text-sm font-semibold">Modus</legend>
                         <div className="grid grid-cols-2 gap-2">
                             {[{ dark: false, label: 'Hell', icon: 'sun' }, { dark: true, label: 'Dunkel', icon: 'moon' }].map(mode => (
-                                <button key={mode.label} type="button" aria-pressed={dark === mode.dark} onClick={() => save({ dark: mode.dark })}
+                                <button key={mode.label} type="button" aria-pressed={dark === mode.dark} onClick={() => save({ dark: mode.dark, ...(background === 'color' && ['white', 'black'].includes(color) ? { color: mode.dark ? 'black' : 'white' } : {}) })}
                                     className={`flex items-center justify-center gap-2 rounded-xl border min-h-[44px] text-sm font-semibold ${dark === mode.dark ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
                                     <Icon name={mode.icon} size={17} />{mode.label}
                                 </button>
@@ -2197,7 +2199,7 @@
                         {background === 'color' && <div className="grid grid-cols-3 gap-2 pt-1">
                             {BACKGROUNDS.map(option => (
                                 <button key={option.id} type="button" aria-label={`Hintergrundfarbe ${option.name}`} aria-pressed={color === option.id}
-                                    onClick={() => save({ background: 'color', color: option.id })}
+                                    onClick={() => save({ background: 'color', color: option.id, ...(option.id === 'white' || option.id === 'black' ? { dark: option.id === 'black' } : {}) })}
                                     className={`flex items-center gap-2 rounded-xl border p-2 text-xs font-semibold ${color === option.id ? 'border-app-accent bg-app-selected text-app-accent' : 'border-app-border bg-app-field text-app-text'}`}>
                                     <span className="w-5 h-5 shrink-0 rounded-full border border-app-border" style={{ backgroundColor: `hsl(${option[dark ? 'dark' : 'light']})` }} />{option.name}
                                 </button>
