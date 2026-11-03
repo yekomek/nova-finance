@@ -82,14 +82,14 @@
         .motion-intro { position: absolute; inset: 0; z-index: 200; overflow: hidden; }
         .intro-wordmark {
             position: absolute;
-            top: calc(50% + 24px);
+            top: calc(50% - 22px);
             left: 0;
             right: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 9px;
-            font-size: 18px;
+            gap: 12px;
+            font-size: clamp(26px, 8vw, 34px);
             font-weight: 700;
             letter-spacing: -0.02em;
             animation: introWordmark 320ms var(--motion-ease) both;
@@ -99,9 +99,7 @@
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
         .intro-avatar { position: absolute; top: 0; left: 0; opacity: 0; }
-        @media (prefers-reduced-motion: no-preference) {
-            .intro-app [data-intro-target] { opacity: 0; }
-        }
+        .intro-app [data-intro-target] { opacity: 0; }
 
         .motion-presence {
             opacity: 1;
@@ -298,39 +296,62 @@
                     return;
                 }
 
-                const reduced = prefersReducedMotion();
-                const frameRect = frame.getBoundingClientRect();
-                const targetRect = target.getBoundingClientRect();
-                avatar.style.width = `${targetRect.width}px`;
-                avatar.style.height = `${targetRect.height}px`;
-                const startX = (frameRect.width - targetRect.width) / 2;
-                const startY = (frameRect.height - targetRect.height) / 2 - 32;
-                const from = `translate(${startX}px, ${startY}px) scale(1.75)`;
-                const to = `translate(${targetRect.left - frameRect.left}px, ${targetRect.top - frameRect.top}px)`;
-                const options = { fill: 'both', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
-                const animations = [
-                    avatar.animate([
-                        { transform: from, opacity: 0, offset: 0 },
-                        { transform: from, opacity: 1, offset: 0.23 },
-                        { transform: from, opacity: 1, offset: 0.45, easing: options.easing },
-                        { transform: reduced ? from : to, opacity: reduced ? 0 : 1, offset: 1 },
-                    ], { duration: reduced ? 320 : 1440, fill: 'both' }),
-                    wordmarkRef.current.animate([{ opacity: 1 }, { opacity: 0 }], {
-                        ...options, delay: reduced ? 80 : 520, duration: reduced ? 200 : 330,
-                    }),
-                    backdropRef.current.animate([{ opacity: 1 }, { opacity: 0 }], {
-                        ...options, delay: reduced ? 90 : 650, duration: reduced ? 230 : 700,
-                    }),
-                ];
-
+                let cancelled = false;
+                let animations = [];
                 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-                animations[0].onfinish = onFinish;
+                const start = async () => {
+                    const image = avatar.querySelector('img');
+                    const loaded = await Promise.race([
+                        image.decode().then(() => true, () => false),
+                        new Promise(resolve => setTimeout(() => resolve(false), 900)),
+                    ]);
+                    if (cancelled) return;
+                    if (!loaded || !image.naturalWidth) {
+                        image.src = DEFAULT_AVATAR;
+                        target.querySelector('img').src = DEFAULT_AVATAR;
+                        await image.decode().catch(() => {});
+                    }
+                    if (cancelled) return;
+
+                    const reduced = prefersReducedMotion();
+                    const frameRect = frame.getBoundingClientRect();
+                    const targetRect = target.getBoundingClientRect();
+                    avatar.style.width = `${targetRect.width}px`;
+                    avatar.style.height = `${targetRect.height}px`;
+                    const startX = (frameRect.width - targetRect.width) / 2;
+                    const startY = (frameRect.height - targetRect.height) / 2 - 2;
+                    const from = `translate(${startX}px, ${startY}px) scale(${Math.min(3.1, (frameRect.width - 48) / targetRect.width)})`;
+                    const to = `translate(${targetRect.left - frameRect.left}px, ${targetRect.top - frameRect.top}px)`;
+                    const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+                    const lift = Math.min(132, frameRect.height * 0.21);
+                    animations = [
+                        avatar.animate([
+                            { transform: from, opacity: 0, offset: 0 },
+                            { transform: from, opacity: 1, offset: 0.22 },
+                            { transform: from, opacity: 1, offset: 0.42, easing },
+                            { transform: reduced ? from : to, opacity: reduced ? 0 : 1, offset: 1 },
+                        ], { duration: reduced ? 340 : 1580, fill: 'both' }),
+                        wordmarkRef.current.animate(reduced
+                            ? [{ opacity: 1 }, { opacity: 0 }]
+                            : [
+                                { opacity: 1, transform: 'translateY(0)', offset: 0 },
+                                { opacity: 1, transform: `translateY(-${lift}px)`, offset: 0.48 },
+                                { opacity: 0, transform: `translateY(-${lift}px)`, offset: 1 },
+                            ], { duration: reduced ? 260 : 800, fill: 'both', easing }),
+                        backdropRef.current.animate([{ opacity: 1 }, { opacity: 0 }], {
+                            delay: reduced ? 80 : 850, duration: reduced ? 260 : 620, fill: 'both', easing,
+                        }),
+                    ];
+                    animations[0].onfinish = onFinish;
+                };
+                start().catch(() => { if (!cancelled) onFinish(); });
                 window.addEventListener('resize', onFinish);
                 motionPreference.addEventListener('change', onFinish);
                 return () => {
+                    cancelled = true;
                     window.removeEventListener('resize', onFinish);
                     motionPreference.removeEventListener('change', onFinish);
-                    animations[0].onfinish = null;
+                    if (animations[0]) animations[0].onfinish = null;
                     animations.forEach(animation => animation.cancel());
                 };
             }, [ready, onFinish, targetRef]);
@@ -339,7 +360,7 @@
                 <div ref={frameRef} className="motion-intro" aria-hidden="true">
                     <div ref={backdropRef} className="intro-backdrop absolute inset-0 bg-app-bg dark:bg-app-darkBg" />
                     <div ref={wordmarkRef} className="intro-wordmark">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <svg width="29" height="29" viewBox="0 0 24 24" fill="none">
                             <path d="M5 19V5l14 14V5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                         <span>Nova Finance</span>
