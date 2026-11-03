@@ -16,10 +16,15 @@
                 extend: {
                     colors: {
                         app: {
-                            bg: '#F5F5F7', darkBg: '#0A0A0B', card: '#FFFFFF', darkCard: '#141416',
-                            border: '#E5E7EB', darkBorder: '#27272A',
-                            primary: '#3B82F6', text: '#0A0A0B', textMuted: '#6B7280',
-                            darkText: '#FAFAFA', darkTextMuted: '#9CA3AF',
+                            bg: 'hsl(var(--nova-bg) / <alpha-value>)', darkBg: 'hsl(var(--nova-bg) / <alpha-value>)',
+                            card: 'hsl(var(--nova-card) / <alpha-value>)', darkCard: 'hsl(var(--nova-card) / <alpha-value>)',
+                            field: 'hsl(var(--nova-field) / <alpha-value>)',
+                            border: 'hsl(var(--nova-line) / <alpha-value>)', darkBorder: 'hsl(var(--nova-line) / <alpha-value>)',
+                            primary: 'hsl(var(--nova-primary) / <alpha-value>)', accent: 'hsl(var(--nova-accent) / <alpha-value>)',
+                            selected: 'hsl(var(--nova-selected) / <alpha-value>)',
+                            text: 'hsl(var(--nova-text) / <alpha-value>)', darkText: 'hsl(var(--nova-text) / <alpha-value>)',
+                            textMuted: 'hsl(var(--nova-muted) / <alpha-value>)', darkTextMuted: 'hsl(var(--nova-muted) / <alpha-value>)',
+                            positive: 'hsl(var(--nova-positive) / <alpha-value>)', negative: 'hsl(var(--nova-negative) / <alpha-value>)',
                             green: '#10B981', red: '#EF4444', pink: '#EC4899', purple: '#8B5CF6', amber: '#F59E0B'
                         }
                     },
@@ -37,6 +42,17 @@
         .gpu { transform: translateZ(0); backface-visibility: hidden; }
 
         :root {
+            --nova-bg: 216 19% 8%;
+            --nova-card: 216 16% 13%;
+            --nova-field: 216 16% 19%;
+            --nova-line: 216 14% 28%;
+            --nova-primary: 216 72% 39%;
+            --nova-accent: 216 72% 76%;
+            --nova-selected: 216 34% 23%;
+            --nova-text: 216 12% 96%;
+            --nova-muted: 216 12% 72%;
+            --nova-positive: 158 63% 66%;
+            --nova-negative: 350 78% 76%;
             --motion-quick: 180ms;
             --motion-standard: 280ms;
             --motion-spatial: 360ms;
@@ -44,6 +60,13 @@
             --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
             --motion-exit: cubic-bezier(0.32, 0, 0.67, 1);
         }
+        .nova-wallpaper { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .nova-wallpaper img { width: 100%; height: 100%; object-fit: cover; }
+        .nova-wallpaper[data-blur="true"] img { filter: blur(16px); transform: scale(1.15); }
+        .nova-wallpaper::after { content: ''; position: absolute; inset: 0; background: hsl(var(--nova-bg) / 82%); }
+        .appearance-preview .nova-wallpaper::after { background: hsl(var(--nova-bg) / 18%); }
+        .appearance-panel :is(button, input):focus-visible { outline: 2px solid hsl(var(--nova-accent)); outline-offset: 2px; }
+        #root :is(input, textarea)::placeholder { color: hsl(var(--nova-muted)); opacity: 1; }
         .pages-slider { display: flex; transition: transform var(--motion-spatial) var(--motion-ease); }
         .pages-slider > .page { flex: 0 0 100%; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; }
 
@@ -123,10 +146,10 @@
         .finance-sheet {
             --sheet-inset: max(12px, env(safe-area-inset-bottom));
             --sheet-padding: clamp(16px, 5vw, 24px);
-            --sheet-field: #f6f7f9;
-            --sheet-line: #e2e5eb;
-            --sheet-selected: #eaf2ff;
-            --sheet-selection-text: #2059a9;
+            --sheet-field: hsl(var(--nova-field));
+            --sheet-line: hsl(var(--nova-line));
+            --sheet-selected: hsl(var(--nova-selected));
+            --sheet-selection-text: hsl(var(--nova-accent));
             width: min(calc(100% - 24px), 480px);
             max-height: calc(var(--sheet-viewport, 100dvh) - clamp(32px, var(--sheet-headroom, 17dvh), 132px) - var(--sheet-inset));
             margin-bottom: calc(var(--sheet-inset) + var(--sheet-keyboard-inset, 0px));
@@ -135,12 +158,6 @@
             border: 1px solid var(--sheet-line);
             border-radius: 24px;
             box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
-        }
-        .dark .finance-sheet {
-            --sheet-field: #1e2026;
-            --sheet-line: #333640;
-            --sheet-selected: #21334c;
-            --sheet-selection-text: #d4e5ff;
         }
         .finance-sheet-body { padding: 18px var(--sheet-padding) var(--sheet-padding); }
         .finance-sheet-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -195,7 +212,7 @@
             padding-block: 10px;
             box-shadow: none;
         }
-        .finance-sheet .finance-action.bg-app-primary { background: #245dbe; }
+        .finance-sheet .finance-action.bg-app-primary { background: hsl(var(--nova-primary)); }
         .finance-sheet .finance-action.bg-app-green { background: #146b50; }
         .finance-sheet .finance-action.bg-app-red { background: #ac3343; }
         .finance-sheet .finance-action.bg-app-pink { background: #a22d64; }
@@ -305,7 +322,7 @@
     <div id="root" class="w-full max-w-[430px] h-[100dvh] max-h-[900px] bg-app-bg dark:bg-app-darkBg sm:rounded-[44px] shadow-2xl overflow-hidden relative sm:border-[10px] sm:border-gray-900 dark:sm:border-gray-800 font-sans text-app-text dark:text-app-darkText"></div>
 
     <script type="text/babel" data-presets="react">
-        const { useState, useEffect, useRef, useContext, createContext, useCallback, useMemo } = React;
+        const { useState, useEffect, useLayoutEffect, useRef, useContext, createContext, useCallback, useMemo } = React;
 
         class ErrorBoundary extends React.Component {
             constructor(p) { super(p); this.state = { err: null }; }
@@ -461,7 +478,7 @@
                     <div ref={wordmarkRef} className="intro-wordmark">
                         <span>Nova Finance</span>
                     </div>
-                    <div ref={avatarRef} className="intro-avatar w-10 h-10 rounded-full bg-gradient-to-br from-app-purple to-app-pink p-[2px]">
+                    <div ref={avatarRef} className="intro-avatar w-10 h-10 rounded-full bg-gradient-to-br from-app-accent to-app-primary p-[2px]">
                         {ready && <HomeAvatar profilePic={profilePic} decorative />}
                     </div>
                 </div>
@@ -479,14 +496,74 @@
         const GRACE_PERIOD_MS = 5 * 60 * 60 * 1000;
         const DEFAULT_AVATAR = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#e2e8f0"/><circle cx="40" cy="31" r="12" fill="#475569"/><path d="M17 70a23 23 0 0 1 46 0" fill="#475569"/></svg>');
 
-        const BG_COLORS = [
-            { id: 'default', name: 'Standard', color: null },
-            { id: 'midnight', name: 'Mitternacht', color: '#0F172A' },
-            { id: 'space', name: 'Weltraum', color: '#000000' },
-            { id: 'forest', name: 'Wald', color: '#064E3B' },
-            { id: 'wine', name: 'Wein', color: '#450A0A' },
-            { id: 'ocean', name: 'Ozean', color: '#082F49' },
+        // Appearance is independent of the finance snapshot and its backups.
+        const APPEARANCE_KEY = 'nova_appearance_v1';
+        const THEMES = [
+            { id: 'blue', name: 'Blau', hue: 216, saturation: 72 },
+            { id: 'violet', name: 'Violett', hue: 262, saturation: 58 },
+            { id: 'green', name: 'Grün', hue: 158, saturation: 62 },
+            { id: 'rose', name: 'Rosé', hue: 343, saturation: 58 },
+            { id: 'amber', name: 'Bernstein', hue: 30, saturation: 76 },
+            { id: 'slate', name: 'Schiefer', hue: 215, saturation: 19 },
         ];
+        const LEGACY_THEMES = { '#0F172A': 'slate', '#000000': 'slate', '#064E3B': 'green', '#450A0A': 'rose', '#082F49': 'blue' };
+        const WALLPAPER_LIMIT = 450000;
+
+        function readAppearance() {
+            let saved;
+            try { saved = JSON.parse(localStorage.getItem(APPEARANCE_KEY)); } catch {}
+            return {
+                theme: THEMES.some(theme => theme.id === saved?.theme) ? saved.theme : null,
+                dark: typeof saved?.dark === 'boolean' ? saved.dark : null,
+                blur: saved?.blur === true,
+                wallpaper: typeof saved?.wallpaper === 'string' && saved.wallpaper.length <= WALLPAPER_LIMIT
+                    && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(saved.wallpaper) ? saved.wallpaper : null,
+            };
+        }
+
+        function applyAppearance(themeId, dark) {
+            const { hue, saturation } = THEMES.find(theme => theme.id === themeId) || THEMES[0];
+            const roles = {
+                bg: [19, dark ? 8 : 96], card: [16, dark ? 13 : 100],
+                field: [18, dark ? 19 : 93], line: [14, dark ? 31 : 82],
+                text: [14, dark ? 96 : 13], muted: [12, dark ? 72 : 36],
+                primary: [saturation, dark ? 31 : 29], accent: [saturation, dark ? 76 : 28],
+                selected: [Math.min(saturation, 40), dark ? 23 : 91],
+            };
+            const root = document.documentElement;
+            root.classList.toggle('dark', dark);
+            root.style.colorScheme = dark ? 'dark' : 'light';
+            root.style.setProperty('--nova-positive', dark ? '158 63% 66%' : '158 76% 24%');
+            root.style.setProperty('--nova-negative', dark ? '350 78% 76%' : '350 73% 35%');
+            Object.entries(roles).forEach(([role, [sat, light]]) => {
+                root.style.setProperty(`--nova-${role}`, `${hue} ${sat}% ${light}%`);
+            });
+        }
+
+        async function prepareWallpaper(file) {
+            if (!file.type.startsWith('image/') || file.size > 15 * 1024 * 1024) throw new Error('Dateiformat oder Größe');
+            const url = URL.createObjectURL(file);
+            try {
+                const image = new Image();
+                image.src = url;
+                await image.decode();
+                const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                const ctx = canvas.getContext('2d', { alpha: false });
+                ctx.fillStyle = '#f5f5f7';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                for (const quality of [0.83, 0.7, 0.55, 0.4]) {
+                    const encoded = canvas.toDataURL('image/jpeg', quality);
+                    if (encoded.startsWith('data:image/jpeg;base64,') && encoded.length <= WALLPAPER_LIMIT) return encoded;
+                }
+                throw new Error('Bild zu groß');
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
 
         const CAT_ICONS = ['utensils', 'gamepad', 'ticket', 'shoppingBag', 'school', 'savings', 'target', 'flame', 'trophy', 'star', 'calendar', 'check'];
         const CAT_COLORS = ['#EC4899', '#8B5CF6', '#F59E0B', '#10B981', '#F97316', '#3B82F6', '#EF4444', '#06B6D4'];
@@ -637,6 +714,12 @@
 
         function AppProvider({ children }) {
             const [state, setState] = useState({ ...INITIAL, darkMode: true, ready: false });
+            const [appearance, setAppearance] = useState(readAppearance);
+            const appearanceRef = useRef(appearance);
+            const legacyTheme = Object.hasOwn(LEGACY_THEMES, state.bgColor) ? LEGACY_THEMES[state.bgColor] : 'blue';
+            const themeId = appearance.theme ?? legacyTheme;
+            const dark = appearance.dark ?? (state.darkMode !== false);
+            useLayoutEffect(() => { applyAppearance(themeId, dark); }, [themeId, dark]);
             const [loadError, setLoadError] = useState(null);
             const persistenceAllowed = useRef(false);
             const [toast, setToast] = useState(null);
@@ -789,8 +872,6 @@
                 const { darkMode, ready, ...persist } = state;
                 store.set(STORAGE_KEY, JSON.stringify(persist));
             }, [state]);
-
-            useEffect(() => { document.documentElement.classList.toggle('dark', state.darkMode); }, [state.darkMode]);
 
             const clearUnread = useCallback(() => {
                 setState(s => ({ ...s, unreadCount: 0 }));
@@ -1047,10 +1128,18 @@
                 showToast('Profilbild aktualisiert', 'success');
             }, [showToast, addNotification]);
 
-            const updateBgColor = useCallback((color) => {
-                setState(s => ({ ...s, bgColor: color }));
-                addNotification('Darstellung', 'Hintergrund geändert', 'info', 'palette');
-            }, [addNotification]);
+            const updateAppearance = useCallback(patch => {
+                const next = { ...appearanceRef.current, ...patch };
+                try {
+                    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
+                } catch {
+                    showToast('Darstellung konnte nicht gespeichert werden.', 'error');
+                    return false;
+                }
+                appearanceRef.current = next;
+                setAppearance(next);
+                return true;
+            }, [showToast]);
 
             const downloadBackup = useCallback(() => {
                 const { darkMode, ready, ...data } = state;
@@ -1068,13 +1157,11 @@
             }, [state, showToast]);
 
             const resetAll = useCallback(() => { setState(s => ({ ...INITIAL, darkMode: s.darkMode, ready: true })); store.del(STORAGE_KEY); showToast('Daten zurückgesetzt', 'info'); }, [showToast]);
-            const toggleDark = useCallback(() => setState(s => ({ ...s, darkMode: !s.darkMode })), []);
-
             const value = useMemo(() => ({
-                state, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, updateBgColor, downloadBackup, resetAll, toggleDark,
+                state, appearance, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll,
                 updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, updateGamingLimit, toggleWish, editWish,
                 setWishPriority, applyWishToSavings, celebrate, updateProfile
-            }), [state, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, updateBgColor, downloadBackup, resetAll, toggleDark, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, updateGamingLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile]);
+            }), [state, appearance, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, updateGamingLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile]);
 
             if (loadError) throw loadError;
             return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
@@ -1282,7 +1369,7 @@
         }
 
         const Card = ({ children, className = '', delay = 0, onClick }) => (
-            <div onClick={onClick} data-pressable={onClick ? '' : undefined} className={`bg-white dark:bg-app-darkCard rounded-3xl border border-app-border dark:border-app-darkBorder anim-slide-up ${className}`} style={{ '--enter-delay': `${delay}ms` }}>{children}</div>
+            <div onClick={onClick} data-pressable={onClick ? '' : undefined} className={`bg-app-card rounded-3xl border border-app-border dark:border-app-darkBorder anim-slide-up ${className}`} style={{ '--enter-delay': `${delay}ms` }}>{children}</div>
         );
 
         const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1413,7 +1500,7 @@
                 <div data-open={!!open} className={`motion-presence inset-0 z-[200] flex items-end justify-center ${financeTitle ? 'absolute finance-sheet-backdrop' : 'fixed bg-black/60 backdrop-blur-md'}`} onClick={open ? onClose : undefined}>
                     <div ref={panelRef} data-open={!!open} inert={open ? undefined : ''} onClick={e => e.stopPropagation()}
                         role={financeTitle ? 'dialog' : undefined} aria-label={financeTitle} tabIndex={financeTitle ? -1 : undefined}
-                        className={`motion-presence motion-sheet bg-white dark:bg-app-darkCard ${financeTitle ? 'finance-sheet' : 'w-full rounded-t-[28px] flex flex-col max-h-[90dvh] safe-bottom'}`}>
+                        className={`motion-presence motion-sheet bg-app-card ${financeTitle ? 'finance-sheet' : 'w-full rounded-t-[28px] flex flex-col max-h-[90dvh] safe-bottom'}`}>
                         {children}
                     </div>
                 </div>
@@ -1435,11 +1522,11 @@
             );
         }
 
-        const ProgressBar = ({ value, max, color = '#3B82F6', height = 'h-2', delay = 100 }) => {
+        const ProgressBar = ({ value, max, color = 'hsl(var(--nova-primary))', height = 'h-2', delay = 100 }) => {
             const started = useChartAnim(true, delay);
             const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
             return (
-                <div className={`w-full bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden ${height}`}>
+                <div className={`w-full bg-app-field rounded-full overflow-hidden ${height}`}>
                     <div className="h-full rounded-full bar-growth" style={{ width: started ? `${pct}%` : '0%', backgroundColor: color }} />
                 </div>
             );
@@ -1447,7 +1534,7 @@
 
         function ToastView({ toast }) {
             if (!toast) return null;
-            const bg = { success: 'bg-app-green', error: 'bg-app-red', info: 'bg-app-primary' }[toast.type] || 'bg-app-primary';
+            const bg = { success: 'bg-[#146b50]', error: 'bg-[#ac3343]', info: 'bg-app-primary' }[toast.type] || 'bg-app-primary';
             const ic = { success: 'check', error: 'alert', info: 'bell' }[toast.type] || 'check';
             return (
                 <div className="absolute top-4 left-4 right-4 z-[100] flex justify-center pointer-events-none">
@@ -1488,9 +1575,9 @@
             const { state, clearUnread } = useApp();
 
             const typeStyles = {
-                success: 'bg-app-green/10 text-app-green',
-                error: 'bg-app-red/10 text-app-red',
-                info: 'bg-app-primary/10 text-app-primary',
+                success: 'bg-app-green/10 text-app-positive',
+                error: 'bg-app-red/10 text-app-negative',
+                info: 'bg-app-selected text-app-accent',
                 warning: 'bg-app-amber/10 text-app-amber'
             };
 
@@ -1503,7 +1590,7 @@
                                 <p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Deine letzten Aktionen</p>
                             </div>
                             {state.notifications.length > 0 && (
-                                <button onClick={clearUnread} className="text-xs font-bold text-app-primary bg-app-primary/10 px-3 py-1.5 rounded-full transition-transform">Alle gelesen</button>
+                                <button onClick={clearUnread} className="text-xs font-bold text-app-accent bg-app-selected px-3 py-1.5 rounded-full transition-transform">Alle gelesen</button>
                             )}
                         </div>
 
@@ -1647,17 +1734,17 @@
                 <div
                     data-open={open}
                     inert={open ? undefined : ''}
-                    className="motion-presence motion-screen fixed inset-0 z-[150] bg-[#000000] flex flex-col"
+                    className="motion-presence motion-screen fixed inset-0 z-[150] bg-app-bg flex flex-col"
                     style={{ transformOrigin: 'calc(100% - 88px) 76px' }}
                 >
                     <header className="flex items-center justify-between px-8 pt-10 shrink-0">
                         <div className="w-12 h-12"></div>
-                        <div className="flex bg-[#1C1C1E] rounded-full p-1">
-                            <button onClick={() => setCalcMode('standard')} className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-all ${calcMode === 'standard' ? 'bg-white/20 text-white' : 'text-gray-400'}`}>Standard</button>
-                            <button onClick={() => setCalcMode('interest')} className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-all ${calcMode === 'interest' ? 'bg-white/20 text-white' : 'text-gray-400'}`}>Zinsen</button>
+                        <div className="flex bg-app-field rounded-full p-1">
+                            <button onClick={() => setCalcMode('standard')} className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-all ${calcMode === 'standard' ? 'bg-app-selected text-app-accent' : 'text-app-textMuted'}`}>Standard</button>
+                            <button onClick={() => setCalcMode('interest')} className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-all ${calcMode === 'interest' ? 'bg-app-selected text-app-accent' : 'text-app-textMuted'}`}>Zinsen</button>
                         </div>
                         <div
-                            className="w-12 h-12 flex items-center justify-center bg-[#1C1C1E] rounded-full text-white cursor-pointer transition-transform"
+                            className="w-12 h-12 flex items-center justify-center bg-app-field rounded-full text-app-text cursor-pointer transition-transform"
                             onClick={onClose}
                             data-pressable=""
                         >
@@ -1667,58 +1754,58 @@
 
                     {calcMode === 'standard' ? (
                         <div className="flex-1 flex flex-col justify-end p-6 pb-6 relative anim-fade-in">
-                            <div className="absolute top-4 left-6 text-gray-300 font-bold text-xl flex items-center gap-2">
-                                <Icon name="user" size={20} className="text-app-primary" />
+                            <div className="absolute top-4 left-6 text-app-textMuted font-bold text-xl flex items-center gap-2">
+                                <Icon name="user" size={20} className="text-app-accent" />
                                 {fmt(state.balance)} €
                             </div>
 
                             <div className="text-right mb-6 mt-6">
-                                <div className="text-gray-400 text-lg h-6 mb-2 font-medium tracking-wide">{equation}</div>
-                                <div className="text-white text-[56px] leading-none font-light truncate tabular-nums tracking-tight">{display}</div>
+                                <div className="text-app-textMuted text-lg h-6 mb-2 font-medium tracking-wide">{equation}</div>
+                                <div className="text-app-text text-[56px] leading-none font-light truncate tabular-nums tracking-tight">{display}</div>
                             </div>
 
-                            <div className="flex items-center justify-between bg-[#1C1C1E] rounded-2xl p-3 mb-6">
-                                <div className="flex items-center gap-2 text-gray-400">
+                            <div className="flex items-center justify-between bg-app-field rounded-2xl p-3 mb-6">
+                                <div className="flex items-center gap-2 text-app-textMuted">
                                     <Icon name="user" size={18} />
                                     <span className="text-sm font-semibold">Teilen durch</span>
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    <button onClick={() => setSplitCount(Math.max(1, splitCount - 1))} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white transition-transform"><Icon name="minus" size={16}/></button>
-                                    <span className="text-white font-bold text-lg w-4 text-center">{splitCount}</span>
-                                    <button onClick={() => setSplitCount(splitCount + 1)} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white transition-transform"><Icon name="plus" size={16}/></button>
+                                    <button onClick={() => setSplitCount(Math.max(1, splitCount - 1))} className="w-8 h-8 rounded-full bg-app-card flex items-center justify-center text-app-text transition-transform"><Icon name="minus" size={16}/></button>
+                                    <span className="text-app-text font-bold text-lg w-4 text-center">{splitCount}</span>
+                                    <button onClick={() => setSplitCount(splitCount + 1)} className="w-8 h-8 rounded-full bg-app-card flex items-center justify-center text-app-text transition-transform"><Icon name="plus" size={16}/></button>
                                 </div>
-                                <div className="text-white font-bold text-lg tabular-nums w-24 text-right">
+                                <div className="text-app-text font-bold text-lg tabular-nums w-24 text-right">
                                     {fmt(splitAmount)} €
                                 </div>
                             </div>
 
                             <div className="flex flex-col gap-2">
                                 <div className="grid grid-cols-6 gap-1.5 mb-4">
-                                    <button onClick={handlePercent} className="h-14 bg-white/10 backdrop-blur-md border border-white/5 rounded-full flex items-center justify-center text-white active:bg-white/20 transition-all duration-200"><Icon name="percent" size={20} /></button>
-                                    <button onClick={() => handleOperator('+')} className="h-14 bg-white/10 backdrop-blur-md border border-white/5 rounded-full flex items-center justify-center text-white active:bg-white/20 transition-all duration-200"><Icon name="plus" size={20} /></button>
-                                    <button onClick={() => handleOperator('-')} className="h-14 bg-white/10 backdrop-blur-md border border-white/5 rounded-full flex items-center justify-center text-white active:bg-white/20 transition-all duration-200"><Icon name="minus" size={20} /></button>
-                                    <button onClick={() => handleOperator('*')} className="h-14 bg-white/10 backdrop-blur-md border border-white/5 rounded-full flex items-center justify-center text-white active:bg-white/20 transition-all duration-200"><Icon name="multiply" size={20} /></button>
-                                    <button onClick={() => handleOperator('/')} className="h-14 bg-white/10 backdrop-blur-md border border-white/5 rounded-full flex items-center justify-center text-white active:bg-white/20 transition-all duration-200"><Icon name="divide" size={20} /></button>
-                                    <button onClick={handleCalculate} className="h-14 bg-white/10 backdrop-blur-md border border-white/5 rounded-full flex items-center justify-center text-white active:bg-white/20 transition-all duration-200"><Icon name="equals" size={20} /></button>
+                                    <button onClick={handlePercent} className="h-14 bg-app-card border border-app-border rounded-full flex items-center justify-center text-app-text active:bg-app-selected transition-all duration-200"><Icon name="percent" size={20} /></button>
+                                    <button onClick={() => handleOperator('+')} className="h-14 bg-app-card border border-app-border rounded-full flex items-center justify-center text-app-text active:bg-app-selected transition-all duration-200"><Icon name="plus" size={20} /></button>
+                                    <button onClick={() => handleOperator('-')} className="h-14 bg-app-card border border-app-border rounded-full flex items-center justify-center text-app-text active:bg-app-selected transition-all duration-200"><Icon name="minus" size={20} /></button>
+                                    <button onClick={() => handleOperator('*')} className="h-14 bg-app-card border border-app-border rounded-full flex items-center justify-center text-app-text active:bg-app-selected transition-all duration-200"><Icon name="multiply" size={20} /></button>
+                                    <button onClick={() => handleOperator('/')} className="h-14 bg-app-card border border-app-border rounded-full flex items-center justify-center text-app-text active:bg-app-selected transition-all duration-200"><Icon name="divide" size={20} /></button>
+                                    <button onClick={handleCalculate} className="h-14 bg-app-card border border-app-border rounded-full flex items-center justify-center text-app-text active:bg-app-selected transition-all duration-200"><Icon name="equals" size={20} /></button>
                                 </div>
 
                                 <div className="grid grid-cols-3 gap-y-2 gap-x-4">
-                                    <button onClick={() => handleNum('1')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">1</button>
-                                    <button onClick={() => handleNum('2')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">2</button>
-                                    <button onClick={() => handleNum('3')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">3</button>
+                                    <button onClick={() => handleNum('1')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">1</button>
+                                    <button onClick={() => handleNum('2')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">2</button>
+                                    <button onClick={() => handleNum('3')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">3</button>
 
-                                    <button onClick={() => handleNum('4')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">4</button>
-                                    <button onClick={() => handleNum('5')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">5</button>
-                                    <button onClick={() => handleNum('6')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">6</button>
+                                    <button onClick={() => handleNum('4')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">4</button>
+                                    <button onClick={() => handleNum('5')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">5</button>
+                                    <button onClick={() => handleNum('6')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">6</button>
 
-                                    <button onClick={() => handleNum('7')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">7</button>
-                                    <button onClick={() => handleNum('8')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">8</button>
-                                    <button onClick={() => handleNum('9')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">9</button>
+                                    <button onClick={() => handleNum('7')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">7</button>
+                                    <button onClick={() => handleNum('8')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">8</button>
+                                    <button onClick={() => handleNum('9')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">9</button>
 
-                                    <button onClick={handleDot} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">,</button>
-                                    <button onClick={() => handleNum('0')} className="h-16 flex items-center justify-center text-4xl font-light text-white transition-transform duration-150">0</button>
-                                    <button onClick={handleBackspace} className="h-16 flex items-center justify-center text-white transition-transform duration-150">
-                                        <div className="px-3 py-1.5 rounded-full border border-white/30 flex items-center justify-center">
+                                    <button onClick={handleDot} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">,</button>
+                                    <button onClick={() => handleNum('0')} className="h-16 flex items-center justify-center text-4xl font-light text-app-text transition-transform duration-150">0</button>
+                                    <button onClick={handleBackspace} className="h-16 flex items-center justify-center text-app-text transition-transform duration-150">
+                                        <div className="px-3 py-1.5 rounded-full border border-app-border flex items-center justify-center">
                                             <Icon name="backspace" size={22} />
                                         </div>
                                     </button>
@@ -1728,56 +1815,56 @@
                     ) : (
                         <div className="flex-1 flex flex-col p-6 pb-6 relative anim-fade-in overflow-y-auto">
                             <div className="mt-4 mb-6">
-                                <h3 className="text-2xl font-bold text-white mb-1">Zinsrechner</h3>
-                                <p className="text-sm text-gray-400">Berechne einfache Zinsen für dein Kapital.</p>
+                                <h3 className="text-2xl font-bold text-app-text mb-1">Zinsrechner</h3>
+                                <p className="text-sm text-app-textMuted">Berechne einfache Zinsen für dein Kapital.</p>
                             </div>
 
                             <div className="space-y-4 mb-8">
                                 <div>
-                                    <label className="text-xs font-bold text-gray-400 mb-1.5 block">Kapital (€)</label>
+                                    <label className="text-xs font-bold text-app-textMuted mb-1.5 block">Kapital (€)</label>
                                     <input 
                                         type="text" 
                                         inputMode="decimal" 
                                         value={capital} 
                                         onChange={e => setCapital(e.target.value.replace(/[^0-9.,]/g, ''))} 
                                         placeholder="z.B. 1000" 
-                                        className="w-full bg-[#1C1C1E] text-white text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-app-primary transition-all tabular-nums" 
+                                        className="w-full bg-app-field text-app-text text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-app-accent transition-all tabular-nums"
                                     />
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="text-xs font-bold text-gray-400 mb-1.5 block">Zinssatz (%)</label>
+                                        <label className="text-xs font-bold text-app-textMuted mb-1.5 block">Zinssatz (%)</label>
                                         <input 
                                             type="text" 
                                             inputMode="decimal" 
                                             value={rate} 
                                             onChange={e => setRate(e.target.value.replace(/[^0-9.,]/g, ''))} 
                                             placeholder="z.B. 5" 
-                                            className="w-full bg-[#1C1C1E] text-white text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-app-primary transition-all tabular-nums" 
+                                            className="w-full bg-app-field text-app-text text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-app-accent transition-all tabular-nums"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs font-bold text-gray-400 mb-1.5 block">Laufzeit (Jahre)</label>
+                                        <label className="text-xs font-bold text-app-textMuted mb-1.5 block">Laufzeit (Jahre)</label>
                                         <input 
                                             type="text" 
                                             inputMode="decimal" 
                                             value={time} 
                                             onChange={e => setTime(e.target.value.replace(/[^0-9.,]/g, ''))} 
                                             placeholder="z.B. 2" 
-                                            className="w-full bg-[#1C1C1E] text-white text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-app-primary transition-all tabular-nums" 
+                                            className="w-full bg-app-field text-app-text text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-app-accent transition-all tabular-nums"
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="bg-[#1C1C1E] rounded-2xl p-5 space-y-3">
-                                <div className="flex justify-between items-center text-gray-400">
+                            <div className="bg-app-field rounded-2xl p-5 space-y-3">
+                                <div className="flex justify-between items-center text-app-textMuted">
                                     <span>Zinsen:</span>
-                                    <span className="font-bold text-white text-lg tabular-nums">{fmt(interest)} €</span>
+                                    <span className="font-bold text-app-text text-lg tabular-nums">{fmt(interest)} €</span>
                                 </div>
-                                <div className="flex justify-between items-center text-white border-t border-white/10 pt-3">
+                                <div className="flex justify-between items-center text-app-text border-t border-white/10 pt-3">
                                     <span className="font-bold">Gesamtbetrag:</span>
-                                    <span className="font-black text-app-green text-xl tabular-nums">{fmt(totalAmount)} €</span>
+                                    <span className="font-black text-app-positive text-xl tabular-nums">{fmt(totalAmount)} €</span>
                                 </div>
                             </div>
                         </div>
@@ -1803,13 +1890,13 @@
                             <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-green focus:ring-2 focus:ring-app-green/20 transition-all tabular-nums" />
                         </div>
                         <div className="flex gap-2 flex-wrap justify-center mb-5">
-                            {[5, 10, 20, 50, 100].map(q => (<button key={q} type="button" onClick={() => setAmount(String(q))} className="finance-chip px-3 py-2 text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted transition-colors hover:text-app-green">+{q} €</button>))}
+                            {[5, 10, 20, 50, 100].map(q => (<button key={q} type="button" onClick={() => setAmount(String(q))} className="finance-chip px-3 py-2 text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted transition-colors hover:text-app-positive">+{q} €</button>))}
                         </div>
                         <div className="mb-5">
                             <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Notiz (optional)</label>
-                            <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder="z.B. Taschengeld" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all" />
+                            <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder="z.B. Taschengeld" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all" />
                         </div>
-                        <button type="button" onClick={handleAdd} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>{valid ? `+${fmt(num)} € einzahlen` : 'Betrag eingeben'}</button>
+                        <button type="button" onClick={handleAdd} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}>{valid ? `+${fmt(num)} € einzahlen` : 'Betrag eingeben'}</button>
                     </div>
                 </Modal>
             );
@@ -1837,28 +1924,28 @@
                     <div className="finance-sheet-body">
                         <FinanceSheetHeader title="Ausgabe hinzufügen" description="Der Betrag wird abgezogen" onClose={onClose} />
                         <div className="relative mb-5">
-                            <span className={`absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold ${isOverLimit ? 'text-app-red' : 'text-app-textMuted'}`}>€</span>
+                            <span className={`absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold ${isOverLimit ? 'text-app-negative' : 'text-app-textMuted'}`}>€</span>
                             <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className={`finance-amount w-full border ${isOverLimit ? 'border-app-red focus:border-app-red focus:ring-app-red/20' : 'border-app-border dark:border-app-darkBorder focus:border-app-red focus:ring-2 focus:ring-app-red/20'} rounded-2xl focus:outline-none transition-all tabular-nums`} />
                         </div>
-                        {isOverLimit && (<p className="text-xs font-bold text-app-red text-center mb-4 anim-fade-in">⚠️ Nicht genug Guthaben! (Saldo: {fmt(state.balance)} €)</p>)}
+                        {isOverLimit && (<p className="text-xs font-bold text-app-negative text-center mb-4 anim-fade-in">⚠️ Nicht genug Guthaben! (Saldo: {fmt(state.balance)} €)</p>)}
                         <div className="space-y-4 mb-6">
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Händler / Beschreibung</label>
-                                <input type="text" value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="z.B. Starbucks" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all" />
+                                <input type="text" value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="z.B. Starbucks" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all" />
                             </div>
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Kategorie</label>
                                 {!creatingCat ? (
                                     <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-1">
                                         {state.categories.map(c => (<button key={c.id} type="button" onClick={() => setCategory(c.name)} aria-pressed={category === c.name} className="finance-chip px-3 py-2 text-xs font-semibold transition-colors flex items-center gap-1"><Icon name={c.icon} size={14}/>{c.name}</button>))}
-                                        <button type="button" onClick={() => setCreatingCat(true)} className="finance-chip px-3 py-2 text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted transition-colors hover:text-app-primary">+ Neu</button>
+                                        <button type="button" onClick={() => setCreatingCat(true)} className="finance-chip px-3 py-2 text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted transition-colors hover:text-app-accent">+ Neu</button>
                                     </div>
                                 ) : (
-                                    <div className="flex gap-2"><input type="text" autoFocus value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="Name der Kategorie" className="min-w-0 flex-1 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-primary" /><button type="button" onClick={() => { setCreatingCat(false); setNewCat(''); }} className="px-4 rounded-2xl bg-gray-100 dark:bg-gray-800 text-sm font-bold text-app-textMuted"><Icon name="x" size={18} /></button></div>
+                                    <div className="flex gap-2"><input type="text" autoFocus value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="Name der Kategorie" className="min-w-0 flex-1 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-accent" /><button type="button" onClick={() => { setCreatingCat(false); setNewCat(''); }} className="px-4 rounded-2xl bg-app-field text-sm font-bold text-app-textMuted"><Icon name="x" size={18} /></button></div>
                                 )}
                             </div>
                         </div>
-                        <button type="button" onClick={handleAdd} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-red text-white shadow-lg shadow-app-red/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>{num > 0 ? `-${fmt(num)} € verbuchen` : 'Betrag eingeben'}</button>
+                        <button type="button" onClick={handleAdd} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-red text-white shadow-lg shadow-app-red/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}>{num > 0 ? `-${fmt(num)} € verbuchen` : 'Betrag eingeben'}</button>
                     </div>
                 </Modal>
             );
@@ -1885,7 +1972,7 @@
                         <div className="space-y-3 mb-5">
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Name</label>
-                                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Haustier" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-app-primary" />
+                                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Haustier" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-app-accent" />
                             </div>
                             
                             <div>
@@ -1909,7 +1996,7 @@
                             </div>
                         </div>
                         
-                        <button onClick={handleSave} disabled={!name.trim()} className={`finance-action w-full py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 ${name.trim() ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>Hinzufügen</button>
+                        <button onClick={handleSave} disabled={!name.trim()} className={`finance-action w-full py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 ${name.trim() ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}>Hinzufügen</button>
                     </div>
                 </Modal>
             );
@@ -1921,11 +2008,11 @@
             return (
                 <Modal open={!!tx} onClose={onClose}>
                     <div className="p-6 text-center">
-                        <div className={`w-16 h-16 ${tx.failed ? 'bg-gray-100 dark:bg-gray-800' : 'bg-red-100 dark:bg-red-900/30'} rounded-full flex items-center justify-center mx-auto mb-4`}><Icon name={tx.failed ? 'x' : 'trash'} size={26} className={tx.failed ? 'text-gray-500' : 'text-app-red'} /></div>
+                        <div className={`w-16 h-16 ${tx.failed ? 'bg-app-field' : 'bg-red-100 dark:bg-red-900/30'} rounded-full flex items-center justify-center mx-auto mb-4`}><Icon name={tx.failed ? 'x' : 'trash'} size={26} className={tx.failed ? 'text-gray-500' : 'text-app-negative'} /></div>
                         <h3 className="text-lg font-bold mb-1.5">{tx.failed ? 'Fehlgeschlagene Transaktion entfernen?' : 'Transaktion löschen?'}</h3>
                         <p className="text-sm text-app-textMuted dark:text-app-darkTextMuted mb-6"><span className="font-semibold text-app-text dark:text-app-darkText">{tx.merchant}</span> · {fmt(tx.amount)} €</p>
                         <div className="flex gap-2">
-                            <button onClick={onClose} className="flex-1 py-3.5 rounded-2xl bg-gray-100 dark:bg-gray-800 font-bold text-sm">Abbrechen</button>
+                            <button onClick={onClose} className="flex-1 py-3.5 rounded-2xl bg-app-field font-bold text-sm">Abbrechen</button>
                             <button onClick={() => { deleteTx(tx.id); onClose(); }} className="flex-1 py-3.5 rounded-2xl bg-app-red text-white font-bold text-sm shadow-lg shadow-app-red/25">Entfernen</button>
                         </div>
                     </div>
@@ -1939,11 +2026,11 @@
             return (
                 <Modal open={!!cat} onClose={onClose}>
                     <div className="p-6 text-center">
-                        <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4"><Icon name="trash" size={26} className="text-app-red" /></div>
+                        <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4"><Icon name="trash" size={26} className="text-app-negative" /></div>
                         <h3 className="text-lg font-bold mb-1.5">Kategorie löschen?</h3>
                         <p className="text-sm text-app-textMuted dark:text-app-darkTextMuted mb-6"><span className="font-semibold text-app-text dark:text-app-darkText">{cat.name}</span></p>
                         <div className="flex gap-2">
-                            <button onClick={onClose} className="flex-1 py-3.5 rounded-2xl bg-gray-100 dark:bg-gray-800 font-bold text-sm">Abbrechen</button>
+                            <button onClick={onClose} className="flex-1 py-3.5 rounded-2xl bg-app-field font-bold text-sm">Abbrechen</button>
                             <button onClick={() => { deleteCategory(cat.id); onClose(); }} className="flex-1 py-3.5 rounded-2xl bg-app-red text-white font-bold text-sm shadow-lg shadow-app-red/25">Löschen</button>
                         </div>
                     </div>
@@ -1986,7 +2073,7 @@
                     <div className="p-6">
                         <div className="flex items-start justify-between mb-5">
                             <div><h3 className="text-xl font-bold">Profil bearbeiten</h3><p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Ändere deinen Namen und Benutzernamen.</p></div>
-                            <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
+                            <button onClick={onClose} className="p-2 rounded-full bg-app-field text-app-textMuted"><Icon name="x" size={18} /></button>
                         </div>
 
                         <div className="space-y-4 mb-6">
@@ -2001,24 +2088,105 @@
                                     onChange={handleNameChange} 
                                     maxLength={10}
                                     placeholder="z.B. Max" 
-                                    className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-primary" 
+                                    className="w-full bg-app-field border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-accent"
                                 />
                             </div>
                             <div>
                                 <label className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Benutzername (@)</label>
-                                <input type="text" value={tag} onChange={e => setTag(e.target.value)} placeholder="@max" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-primary" />
+                                <input type="text" value={tag} onChange={e => setTag(e.target.value)} placeholder="@max" className="w-full bg-app-field border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-accent" />
                             </div>
                         </div>
 
-                        <button onClick={handleSave} disabled={!name.trim() || !tag.trim()} className={`w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${name.trim() && tag.trim() ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>Speichern</button>
+                        <button onClick={handleSave} disabled={!name.trim() || !tag.trim()} className={`w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${name.trim() && tag.trim() ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}>Speichern</button>
                     </div>
                 </Modal>
             );
         }
 
+        function Wallpaper({ appearance }) {
+            if (!appearance.wallpaper) return null;
+            return (
+                <div className="nova-wallpaper" data-blur={appearance.blur} aria-hidden="true">
+                    <img src={appearance.wallpaper} alt="" />
+                </div>
+            );
+        }
+
+        function AppearancePanel({ onClose }) {
+            const { appearance, themeId, dark, updateAppearance } = useApp();
+            const picker = useRef(null);
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState('');
+            const save = patch => setError(updateAppearance(patch) ? '' : 'Darstellung konnte nicht gespeichert werden.');
+
+            async function chooseImage(event) {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file || loading) return;
+                setError('');
+                setLoading(true);
+                try {
+                    const wallpaper = await prepareWallpaper(file);
+                    if (!updateAppearance({ wallpaper })) setError('Das Bild konnte nicht gespeichert werden.');
+                } catch {
+                    setError('Das Bild konnte nicht geöffnet werden. Wähle ein Bild mit höchstens 15 MB.');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            return (
+                <section className="appearance-panel min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5 text-app-text" aria-labelledby="appearance-title">
+                    <header className="flex items-center justify-between gap-4">
+                        <h3 id="appearance-title" className="text-xl font-bold">Darstellung</h3>
+                        <button type="button" aria-label="Darstellung schließen" onClick={onClose} className="w-10 h-10 rounded-full grid place-items-center bg-app-field text-app-textMuted"><Icon name="x" size={18} /></button>
+                    </header>
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-semibold">Modus</legend>
+                        <div className="grid grid-cols-2 gap-2">
+                            {[{ dark: false, label: 'Hell', icon: 'sun' }, { dark: true, label: 'Dunkel', icon: 'moon' }].map(mode => (
+                                <button key={mode.label} type="button" aria-pressed={dark === mode.dark} onClick={() => save({ dark: mode.dark })}
+                                    className={`flex items-center justify-center gap-2 rounded-xl border min-h-[44px] text-sm font-semibold ${dark === mode.dark ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
+                                    <Icon name={mode.icon} size={17} />{mode.label}
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-semibold">Theme-Farbe</legend>
+                        <div className="grid grid-cols-3 gap-2">
+                            {THEMES.map(theme => (
+                                <button key={theme.id} type="button" aria-pressed={themeId === theme.id} onClick={() => save({ theme: theme.id })}
+                                    className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold ${themeId === theme.id ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
+                                    <span aria-hidden="true" className="w-5 h-5 rounded-full" style={{ backgroundColor: `hsl(${theme.hue} ${theme.saturation}% 48%)` }} />
+                                    {theme.name}
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <div className="space-y-2">
+                        <h4 className="text-sm font-semibold">Hintergrundbild</h4>
+                        {appearance.wallpaper && <div className="appearance-preview relative h-24 rounded-xl overflow-hidden border border-app-border bg-app-bg"><Wallpaper appearance={appearance} /></div>}
+                        <input ref={picker} type="file" accept="image/*" onChange={chooseImage} className="hidden" aria-label="Hintergrundbild" />
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={loading} onClick={() => picker.current?.click()} className="min-h-[44px] px-3 rounded-xl bg-app-primary text-white text-sm font-semibold disabled:opacity-60">
+                                {loading ? 'Bild wird geladen …' : appearance.wallpaper ? 'Bild ändern' : 'Bild auswählen'}
+                            </button>
+                            {appearance.wallpaper && <button type="button" disabled={loading} onClick={() => save({ wallpaper: null })} className="min-h-[44px] px-3 rounded-xl bg-app-field text-app-accent text-sm font-semibold disabled:opacity-60">Bild entfernen</button>}
+                        </div>
+                        <label className="flex items-center justify-between gap-3 min-h-[44px] text-sm font-medium">
+                            Hintergrundbild weichzeichnen
+                            <input type="checkbox" checked={appearance.blur} onChange={event => save({ blur: event.target.checked })} className="w-5 h-5 accent-app-primary" />
+                        </label>
+                        {error && <p role="alert" className="text-sm text-app-text">{error}</p>}
+                    </div>
+                </section>
+            );
+        }
+
         function SettingsPage({ open, onClose, onOpenProfileEdit }) {
             const visible = useMotionPresence(open);
-            const { state, updateProfilePic, updateBgColor, downloadBackup, resetAll, toggleDark, showToast, updateBudget } = useApp();
+            const { state, updateProfilePic, downloadBackup, resetAll, showToast, updateBudget } = useApp();
             const fileInputRef = useRef(null);
             const [showAppearance, setShowAppearance] = useState(false);
             const [showData, setShowData] = useState(false);
@@ -2074,13 +2242,11 @@
 
             if (!visible) return null;
 
-            const isLightMode = !state.darkMode && !state.bgColor;
-            const mainBg = state.bgColor ? '' : (state.darkMode ? '#000000' : '#F5F5F7');
-            const mainText = isLightMode ? 'text-black' : 'text-white';
-            const mutedText = isLightMode ? 'text-gray-500' : 'text-gray-400';
-            const cardBg = isLightMode ? 'bg-white shadow-md border border-gray-200' : (state.bgColor ? 'bg-white/10 backdrop-blur-md border border-white/10' : 'bg-[#1C1C1E] border-transparent');
-            const iconBg = isLightMode ? 'bg-gray-100' : 'bg-black/30';
-            const divider = isLightMode ? 'border-gray-200' : 'border-white/5';
+            const mainText = 'text-app-text';
+            const mutedText = 'text-app-textMuted';
+            const cardBg = 'bg-app-card';
+            const iconBg = 'bg-app-selected';
+            const divider = 'border-app-border';
 
             const MenuItem = ({ icon, label, onClick, color = "text-current" }) => (
                 <button onClick={onClick} className={`w-full flex items-center justify-between p-4 ${cardBg} transition-transform border-b ${divider} last:border-b-0`}>
@@ -2098,9 +2264,8 @@
                 <div
                     data-open={open}
                     inert={open ? undefined : ''}
-                    className="motion-presence motion-screen motion-settings absolute inset-0 z-[150] flex flex-col overflow-y-auto"
+                    className="motion-presence motion-screen motion-settings absolute inset-0 z-[150] flex flex-col overflow-y-auto bg-app-bg"
                     style={{
-                        backgroundColor: state.bgColor || mainBg,
                         transformOrigin: '40px 36px',
                     }}
                 >
@@ -2114,13 +2279,13 @@
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
                         <div onClick={() => fileInputRef.current?.click()} data-pressable="" className="relative cursor-pointer group">
                             <img src={state.profilePic || DEFAULT_AVATAR} alt="Profil" className={`w-24 h-24 rounded-full object-cover border-2 border-transparent group-hover:border-app-primary transition-colors`} />
-                            <div className={`absolute bottom-0 right-0 ${isLightMode ? 'bg-black text-white' : 'bg-white text-black'} p-1.5 rounded-full border-2 ${isLightMode ? 'border-white' : 'border-[#000000]'}`}>
+                            <div className={`absolute bottom-0 right-0 bg-app-primary text-white p-1.5 rounded-full border-2 border-app-bg`}>
                                 <Icon name="pencil" size={14} />
                             </div>
                         </div>
                         <div onClick={onOpenProfileEdit} data-pressable="" className="cursor-pointer group flex flex-col items-center mt-4 w-full">
                             <div className="relative flex items-center justify-center gap-2 max-w-full">
-                                <h1 className={`text-2xl font-bold ${mainText} group-hover:text-app-primary transition-colors truncate`}>
+                                <h1 className={`text-2xl font-bold ${mainText} group-hover:text-app-accent transition-colors truncate`}>
                                     {state.userName}
                                 </h1>
                                 <Icon name="pencil" size={16} className="absolute -right-6 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
@@ -2147,65 +2312,32 @@
                     </div>
 
                     <Modal open={showAppearance} onClose={() => setShowAppearance(false)}>
-                        <div className={`p-6 rounded-t-[28px] ${isLightMode ? 'bg-white' : 'bg-[#1C1C1E]'}`}>
-                            <div className={`w-12 h-1.5 ${isLightMode ? 'bg-gray-300' : 'bg-gray-600'} rounded-full mx-auto mb-6`}></div>
-                            <h3 className={`text-xl font-bold mb-6 ${mainText} text-center`}>Darstellung</h3>
-
-                            <div className="space-y-6">
-                                <div className="flex items-center justify-between">
-                                    <div className={`flex items-center gap-3 ${mainText}`}>
-                                        <Icon name={state.darkMode ? 'moon' : 'sun'} size={20} />
-                                        <span className="font-semibold">Dunkelmodus</span>
-                                    </div>
-                                    <button onClick={toggleDark} className={`w-14 h-8 rounded-full p-1 transition-colors ${state.darkMode ? 'bg-app-green' : 'bg-gray-300'}`}>
-                                        <div className={`w-6 h-6 rounded-full bg-white shadow-md transition-transform ${state.darkMode ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                                    </button>
-                                </div>
-
-                                <div className={`h-px ${divider}`}></div>
-
-                                <div>
-                                    <h4 className={`text-sm font-bold ${mutedText} uppercase tracking-wider mb-4`}>Hintergrundfarbe</h4>
-                                    <div className="grid grid-cols-3 gap-3">
-                                        {BG_COLORS.map(c => (
-                                            <button
-                                                key={c.id}
-                                                onClick={() => updateBgColor(c.color)}
-                                                className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all ${state.bgColor === c.color ? 'border-app-primary bg-app-primary/10' : `${isLightMode ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-white/5'}`}`}
-                                            >
-                                                <div className={`w-8 h-8 rounded-full border ${isLightMode ? 'border-gray-300' : 'border-white/20'} shadow-inner`} style={{ backgroundColor: c.color || '#F5F5F7' }} />
-                                                <span className={`text-[11px] font-semibold ${mainText}`}>{c.name}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <AppearancePanel onClose={() => setShowAppearance(false)} />
                     </Modal>
 
                     <Modal open={showBudget} onClose={() => setShowBudget(false)}>
-                        <div className={`p-6 rounded-t-[28px] ${isLightMode ? 'bg-white' : 'bg-[#1C1C1E]'}`}>
-                            <div className={`w-12 h-1.5 ${isLightMode ? 'bg-gray-300' : 'bg-gray-600'} rounded-full mx-auto mb-6`}></div>
+                        <div className={`p-6 rounded-t-[28px] bg-app-card`}>
+                            <div className={`w-12 h-1.5 bg-app-border rounded-full mx-auto mb-6`}></div>
                             <h3 className={`text-xl font-bold mb-2 ${mainText} text-center`}>Monatsbudget</h3>
                             <p className={`text-sm ${mutedText} text-center mb-6`}>Wie viel möchtest du im Monat ausgeben?</p>
                             <div className="relative mb-4">
-                                <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black ${isLightMode ? 'text-gray-400' : 'text-gray-500'}`}>€</span>
-                                <input type="text" inputMode="decimal" value={budgetInput} onChange={e => setBudgetInput(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder={String(state.budgetTotal)} className={`w-full border rounded-2xl pl-12 pr-4 py-4 text-2xl font-black text-center focus:outline-none tabular-nums ${isLightMode ? 'bg-gray-50 border-gray-200 focus:border-app-primary' : 'bg-white/5 border-white/10 focus:border-app-primary text-white'}`} />
+                                <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-app-textMuted`}>€</span>
+                                <input type="text" inputMode="decimal" value={budgetInput} onChange={e => setBudgetInput(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder={String(state.budgetTotal)} className={`w-full border rounded-2xl pl-12 pr-4 py-4 text-2xl font-black text-center focus:outline-none tabular-nums bg-app-field border-app-border focus:border-app-accent text-app-text`} />
                             </div>
                             <div className="flex gap-2 flex-wrap justify-center mb-5">
-                                {[50, 100, 200, 500].map(q => (<button key={q} type="button" onClick={() => setBudgetInput(String(q))} className={`px-3.5 py-2 rounded-full text-xs font-bold transition-colors ${isLightMode ? 'bg-gray-100 text-gray-600 hover:bg-app-primary hover:text-white' : 'bg-white/10 text-gray-300 hover:bg-app-primary hover:text-white'}`}>{q} €</button>))}
+                                {[50, 100, 200, 500].map(q => (<button key={q} type="button" onClick={() => setBudgetInput(String(q))} className={`px-3.5 py-2 rounded-full text-xs font-bold transition-colors bg-app-field text-app-textMuted hover:bg-app-selected hover:text-app-accent`}>{q} €</button>))}
                             </div>
                             <button onClick={() => { const n = parseFloat(budgetInput.replace(',', '.')) || 0; if (n > 0 && updateBudget(n)) { setShowBudget(false); setBudgetInput(''); } }} className="w-full py-4 rounded-2xl bg-app-primary text-white font-bold text-sm shadow-lg shadow-app-primary/25">Budget speichern</button>
                         </div>
                     </Modal>
 
                     <Modal open={showData} onClose={() => setShowData(false)}>
-                        <div className={`p-6 rounded-t-[28px] ${isLightMode ? 'bg-white' : 'bg-[#1C1C1E]'}`}>
-                            <div className={`w-12 h-1.5 ${isLightMode ? 'bg-gray-300' : 'bg-gray-600'} rounded-full mx-auto mb-6`}></div>
+                        <div className={`p-6 rounded-t-[28px] bg-app-card`}>
+                            <div className={`w-12 h-1.5 bg-app-border rounded-full mx-auto mb-6`}></div>
                             <h3 className={`text-xl font-bold mb-6 ${mainText} text-center`}>Daten</h3>
 
                             <div className="space-y-3">
-                                <button onClick={downloadBackup} className={`w-full py-4 rounded-2xl ${isLightMode ? 'bg-gray-100 hover:bg-gray-200 border-gray-200' : 'bg-white/10 hover:bg-white/20 border-white/10'} border font-bold text-sm ${mainText} flex items-center justify-center gap-2 transition-colors`}>
+                                <button onClick={downloadBackup} className={`w-full py-4 rounded-2xl bg-app-field hover:bg-app-selected border-app-border border font-bold text-sm ${mainText} flex items-center justify-center gap-2 transition-colors`}>
                                     <Icon name="download" size={18} /> Backup herunterladen
                                 </button>
                                 <button onClick={() => { if (window.confirm('Wirklich alle Daten löschen? Dies kann nicht rückgängig gemacht werden.')) { resetAll(); setShowData(false); onClose(); } }} className="w-full py-4 rounded-2xl bg-red-500/10 text-red-500 font-bold text-sm flex items-center justify-center gap-2 hover:bg-red-500 hover:text-white transition-colors border border-red-500/20">
@@ -2216,8 +2348,8 @@
                     </Modal>
 
                     <Modal open={showFeedback} onClose={() => !isSendingFeedback && setShowFeedback(false)}>
-                        <div className={`p-6 rounded-t-[28px] ${isLightMode ? 'bg-white' : 'bg-[#1C1C1E]'}`}>
-                            <div className={`w-12 h-1.5 ${isLightMode ? 'bg-gray-300' : 'bg-gray-600'} rounded-full mx-auto mb-6`}></div>
+                        <div className={`p-6 rounded-t-[28px] bg-app-card`}>
+                            <div className={`w-12 h-1.5 bg-app-border rounded-full mx-auto mb-6`}></div>
                             <h3 className={`text-xl font-bold mb-2 ${mainText} text-center`}>Feedback teilen</h3>
                             <p className={`text-sm ${mutedText} text-center mb-6`}>Wir freuen uns über deine Ideen und Anregungen.</p>
 
@@ -2226,13 +2358,13 @@
                                 onChange={(e) => setFeedbackText(e.target.value)}
                                 placeholder="Schreibe hier dein Feedback..."
                                 disabled={isSendingFeedback}
-                                className={`w-full h-32 p-4 rounded-2xl mb-4 resize-none focus:outline-none focus:ring-2 focus:ring-app-primary transition-all ${isLightMode ? 'bg-gray-100 text-black placeholder-gray-400' : 'bg-white/5 text-white placeholder-gray-500 border border-white/10'}`}
+                                className={`w-full h-32 p-4 rounded-2xl mb-4 resize-none focus:outline-none focus:ring-2 focus:ring-app-accent transition-all bg-app-field text-app-text border border-app-border`}
                             />
 
                             <button
                                 onClick={handleSendFeedback}
                                 disabled={!feedbackText.trim() || isSendingFeedback}
-                                className={`w-full py-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 ${feedbackText.trim() && !isSendingFeedback ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}
+                                className={`w-full py-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 ${feedbackText.trim() && !isSendingFeedback ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}
                             >
                                 {isSendingFeedback ? (
                                     <span className="flex items-center gap-2">
@@ -2247,11 +2379,11 @@
                     </Modal>
 
                     <Modal open={showAbout} onClose={() => setShowAbout(false)}>
-                        <div className={`p-6 rounded-t-[28px] ${isLightMode ? 'bg-white' : 'bg-[#1C1C1E]'}`}>
-                            <div className={`w-12 h-1.5 ${isLightMode ? 'bg-gray-300' : 'bg-gray-600'} rounded-full mx-auto mb-6`}></div>
+                        <div className={`p-6 rounded-t-[28px] bg-app-card`}>
+                            <div className={`w-12 h-1.5 bg-app-border rounded-full mx-auto mb-6`}></div>
                             <h3 className={`text-xl font-bold mb-4 ${mainText} text-center`}>Über Nova Finance</h3>
 
-                            <div className={`space-y-4 text-sm leading-relaxed ${isLightMode ? 'text-gray-600' : 'text-gray-300'}`}>
+                            <div className={`space-y-4 text-sm leading-relaxed text-app-textMuted`}>
                                 <p>
                                     Viele Jugendliche kennen das Problem: Das Taschengeld ist am Monatsanfang da, aber der Überblick über die Ein- und Ausgaben geht schnell verloren. Reicht das Geld am Monatsende noch für den Kinobesuch mit Freunden oder den Snack unterwegs?
                                 </p>
@@ -2265,7 +2397,7 @@
 
                             <button
                                 onClick={() => setShowAbout(false)}
-                                className={`w-full py-4 rounded-2xl font-bold text-sm mt-6 transition-all duration-200 ${isLightMode ? 'bg-gray-100 text-black hover:bg-gray-200' : 'bg-white/10 text-white hover:bg-white/20'}`}
+                                className={`w-full py-4 rounded-2xl font-bold text-sm mt-6 transition-all duration-200 bg-app-field text-app-text hover:bg-app-selected`}
                             >
                                 Verstanden
                             </button>
@@ -2291,7 +2423,7 @@
                 <div className="px-5 pt-14 pb-32">
                     <header className={`flex items-center justify-between mb-6 ${initialHome ? '' : 'anim-slide-up'}`}>
                         <div className="flex items-center gap-3">
-                            <button ref={introTarget} data-intro-target="" onClick={onOpenSettings} className="relative w-10 h-10 rounded-full bg-gradient-to-br from-app-purple to-app-pink p-[2px] group overflow-hidden transition-transform">
+                            <button ref={introTarget} data-intro-target="" onClick={onOpenSettings} className="relative w-10 h-10 rounded-full bg-gradient-to-br from-app-accent to-app-primary p-[2px] group overflow-hidden transition-transform">
                                 <HomeAvatar profilePic={profilePic} />
                             </button>
                             <div className="flex items-center gap-2">
@@ -2301,10 +2433,10 @@
                         </div>
 
                         <div className="flex gap-2">
-                            <button onClick={onOpenCalculator} className="group relative w-10 h-10 rounded-full bg-white dark:bg-app-darkCard border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-primary dark:hover:text-app-primary hover:scale-110 transition-all duration-300">
+                            <button onClick={onOpenCalculator} className="group relative w-10 h-10 rounded-full bg-app-card border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-accent dark:hover:text-app-accent hover:scale-110 transition-all duration-300">
                                 <Icon name="calculator" size={20} className="transition-colors" />
                             </button>
-                            <button onClick={onOpenNotifications} className="group relative w-10 h-10 rounded-full bg-white dark:bg-app-darkCard border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-primary dark:hover:text-app-primary hover:scale-110 transition-all duration-300">
+                            <button onClick={onOpenNotifications} className="group relative w-10 h-10 rounded-full bg-app-card border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-accent dark:hover:text-app-accent hover:scale-110 transition-all duration-300">
                                 <Icon name="bell" size={20} className={`transition-colors ${isRinging ? 'animate-bell-ring' : ''}`} />
                                 {unreadCount > 0 && (
                                     <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-app-red rounded-full border-2 border-white dark:border-app-darkCard shadow-sm animate-pulse"></span>
@@ -2317,17 +2449,17 @@
                         <p className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 uppercase tracking-wider">Gesamtsaldo · EUR</p>
                         <h1 className="text-[44px] leading-none font-black tracking-tight mb-4"><AnimatedCurrency value={balance} /></h1>
                         <div className="flex items-center justify-center gap-4 text-xs">
-                            <span className="flex items-center gap-1.5 text-app-green font-semibold tabular-nums"><Icon name="arrowDownLeft" size={14} /> {fmt(totalIncome)} €</span>
+                            <span className="flex items-center gap-1.5 text-app-positive font-semibold tabular-nums"><Icon name="arrowDownLeft" size={14} /> {fmt(totalIncome)} €</span>
                             <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-700" />
-                            <span className="flex items-center gap-1.5 text-app-red font-semibold tabular-nums"><Icon name="arrowUpRight" size={14} /> {fmt(totalExpenses)} €</span>
+                            <span className="flex items-center gap-1.5 text-app-negative font-semibold tabular-nums"><Icon name="arrowUpRight" size={14} /> {fmt(totalExpenses)} €</span>
                         </div>
                     </div>
 
                     <div className="flex justify-between mb-7 anim-slide-up" style={{ '--enter-delay': '120ms' }}>
                         {[
-                            { icon: 'plus', label: 'Einzahlen', cls: 'text-app-green bg-app-green/10', act: onOpenAddMoney },
-                            { icon: 'minus', label: 'Ausgabe', cls: 'text-app-red bg-app-red/10', act: onOpenAddExpense },
-                            { icon: 'chart', label: 'Diagramme', cls: 'text-app-primary bg-app-primary/10', act: () => onNavigate(1) },
+                            { icon: 'plus', label: 'Einzahlen', cls: 'text-app-positive bg-app-green/10', act: onOpenAddMoney },
+                            { icon: 'minus', label: 'Ausgabe', cls: 'text-app-negative bg-app-red/10', act: onOpenAddExpense },
+                            { icon: 'chart', label: 'Diagramme', cls: 'text-app-accent bg-app-selected', act: () => onNavigate(1) },
                             { icon: 'grid', label: 'Challenges', cls: 'text-app-purple bg-app-purple/10', act: () => onNavigate(2) },
                         ].map((a, i) => (
                             <button key={i} onClick={a.act} className="flex flex-col items-center gap-2 flex-1 transition-transform">
@@ -2340,7 +2472,7 @@
                     <section className="mb-6 anim-slide-up" style={{ '--enter-delay': '180ms' }}>
                         <div className="flex items-end justify-between mb-3 px-1">
                             <h2 className="text-base font-bold">Transaktionen</h2>
-                            {transactions.length > 4 && (<button onClick={() => setShowAll(v => !v)} className="text-xs font-bold text-app-primary">{showAll ? 'Weniger' : `Alle (${transactions.length})`}</button>)}
+                            {transactions.length > 4 && (<button onClick={() => setShowAll(v => !v)} className="text-xs font-bold text-app-accent">{showAll ? 'Weniger' : `Alle (${transactions.length})`}</button>)}
                         </div>
                         <Card className="overflow-hidden p-0">
                             {!hasTx ? (
@@ -2348,7 +2480,7 @@
                                     <div className="w-14 h-14 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-app-textMuted mb-4"><Icon name="plus" size={24} /></div>
                                     <p className="text-sm font-semibold mb-1">Noch keine Transaktionen</p>
                                     <p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mb-4 max-w-[240px]">Starte mit einer Einzahlung.</p>
-                                    <button onClick={onOpenAddMoney} className="px-5 py-2.5 rounded-full bg-app-green text-white text-xs font-bold">Geld hinzufügen</button>
+                                    <button onClick={onOpenAddMoney} className="px-5 py-2.5 rounded-full bg-[#146b50] text-white text-xs font-bold">Geld hinzufügen</button>
                                 </div>
                             ) : (
                                 <div>
@@ -2357,17 +2489,17 @@
                                         return (
                                             <div key={tx.id} className={`flex items-center justify-between px-4 py-3.5 ${i > 0 ? 'border-t border-app-border dark:border-app-darkBorder' : ''} ${deletingId === tx.id ? 'anim-collapse-out' : ''}`}>
                                                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isFailed ? 'bg-red-100 dark:bg-red-900/30 text-app-red' : inc ? 'bg-app-green/10 text-app-green' : 'bg-gray-50 dark:bg-gray-800 text-app-textMuted dark:text-app-darkTextMuted'}`}>
+                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isFailed ? 'bg-red-100 dark:bg-red-900/30 text-app-negative' : inc ? 'bg-app-green/10 text-app-positive' : 'bg-gray-50 dark:bg-gray-800 text-app-textMuted dark:text-app-darkTextMuted'}`}>
                                                         <Icon name={isFailed ? 'alert' : (inc ? 'arrowDownLeft' : (tx.icon || 'shoppingBag'))} size={18} />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <p className={`font-semibold text-sm truncate ${isFailed ? 'text-app-red' : ''}`}>{tx.merchant}</p>
+                                                        <p className={`font-semibold text-sm truncate ${isFailed ? 'text-app-negative' : ''}`}>{tx.merchant}</p>
                                                         <p className={`text-[11px] truncate ${isFailed ? 'text-red-400' : 'text-app-textMuted dark:text-app-darkTextMuted'}`}>{isFailed ? 'Fehlgeschlagen · Guthaben zu niedrig' : `${tx.category} · ${new Date(tx.date).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}</p>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-2 shrink-0">
-                                                    <span className={`font-bold text-sm tabular-nums ${isFailed ? 'text-app-red line-through decoration-2' : (inc ? 'text-app-green' : '')}`}>{inc ? '+' : '-'}{fmt(tx.amount)} €</span>
-                                                    <button onClick={() => confirmDelete(tx)} className="p-1.5 text-gray-300 hover:text-app-red transition-colors"><Icon name="trash" size={15} /></button>
+                                                    <span className={`font-bold text-sm tabular-nums ${isFailed ? 'text-app-negative line-through decoration-2' : (inc ? 'text-app-positive' : '')}`}>{inc ? '+' : '-'}{fmt(tx.amount)} €</span>
+                                                    <button onClick={() => confirmDelete(tx)} className="p-1.5 text-gray-300 hover:text-app-negative transition-colors"><Icon name="trash" size={15} /></button>
                                                 </div>
                                             </div>
                                         );
@@ -2380,7 +2512,7 @@
                     <section className="anim-slide-up" style={{ '--enter-delay': '240ms' }}>
                         <div className="flex items-center justify-between mb-3 px-1">
                             <h2 className="text-base font-bold">Kategorien</h2>
-                            <button onClick={() => setIsDeleteMode(true)} className="p-1.5 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted transition-transform">
+                            <button onClick={() => setIsDeleteMode(true)} className="p-1.5 rounded-full bg-app-field text-app-textMuted transition-transform">
                                 <Icon name="pencil" size={16} />
                             </button>
                         </div>
@@ -2554,7 +2686,7 @@
                                 <div className="w-full h-px bg-gray-300 dark:bg-white/10" />
                             </div>
                             <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
-                                <span className="absolute right-0 -top-2 bg-white dark:bg-[#2A2A2E] px-2 rounded-full shadow-sm">{midVal} €</span>
+                                <span className="absolute right-0 -top-2 bg-white dark:bg-app-field px-2 rounded-full shadow-sm">{midVal} €</span>
                                 <div className="w-full h-px bg-gray-300 dark:bg-white/10 border-t border-dashed border-gray-400 dark:border-white/20" />
                             </div>
                             <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
@@ -2574,7 +2706,7 @@
                                             className={`w-full rounded-t-sm rounded-b-none cursor-pointer transition-all duration-300 relative z-10`}
                                             style={{
                                                 height: `${heights[i] || 0}%`,
-                                                background: isSelected ? 'linear-gradient(to bottom, #60A5FA, #2563EB)' : 'linear-gradient(to bottom, #93C5FD, #3B82F6)',
+                                                background: isSelected ? 'linear-gradient(to bottom, hsl(var(--nova-accent)), hsl(var(--nova-primary)))' : 'linear-gradient(to bottom, hsl(var(--nova-accent) / 65%), hsl(var(--nova-primary) / 75%))',
                                                 opacity: isAnySelected && !isSelected ? 0.25 : 1,
                                                 boxShadow: isSelected ? '0 0 16px 4px rgba(59, 130, 246, 0.6)' : 'none',
                                                 transform: isSelected ? 'scaleY(1.02)' : 'scaleY(1)',
@@ -2719,7 +2851,7 @@
                                 <h3 className="font-bold text-app-text dark:text-white">
                                     {activeCategory ? `Ausgaben: ${activeCategory.name}` : 'Ausgaben im Zeitraum'}
                                 </h3>
-                                <button onClick={() => { setActiveCategory(null); setActiveBar(null); }} className="text-xs text-app-primary bg-app-primary/10 px-3 py-1.5 rounded-full transition-transform">
+                                <button onClick={() => { setActiveCategory(null); setActiveBar(null); }} className="text-xs text-app-accent bg-app-selected px-3 py-1.5 rounded-full transition-transform">
                                     Alle anzeigen
                                 </button>
                             </div>
@@ -2728,7 +2860,7 @@
                             ) : (
                                 <div className="space-y-3">
                                     {selectionTxs.map(tx => (
-                                        <div key={tx.id} className="flex items-center justify-between bg-gray-50 dark:bg-[#2A2A2E] p-3 rounded-xl border border-gray-200 dark:border-white/5">
+                                        <div key={tx.id} className="flex items-center justify-between bg-app-field p-3 rounded-xl border border-gray-200 dark:border-white/5">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-white/5 flex items-center justify-center text-app-textMuted dark:text-white shrink-0">
                                                     <Icon name={tx.icon || 'shoppingBag'} size={18} />
@@ -2780,7 +2912,7 @@
 
                                 {isExpanded && (
                                     <div className="pb-4 px-2 anim-fade-in">
-                                        <div className="bg-gray-50 dark:bg-[#2A2A2E] rounded-2xl p-4 space-y-3">
+                                        <div className="bg-app-field rounded-2xl p-4 space-y-3">
                                             {catTxs.map(tx => (
                                                 <div key={tx.id} className="flex items-center justify-between border-b border-gray-200 dark:border-white/5 last:border-0 pb-2 last:pb-0">
                                                     <div className="flex items-center gap-3 min-w-0">
@@ -2809,7 +2941,7 @@
                         <>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '50ms' }}>
                                 <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-red/10 dark:bg-app-red/20 text-app-red">
+                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-red/10 dark:bg-app-red/20 text-app-negative">
                                         <Icon name="arrowUpRight" size={24} />
                                     </div>
                                     <div>
@@ -2823,7 +2955,7 @@
                             </div>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '100ms' }}>
                                 <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-green/10 dark:bg-app-green/20 text-app-green">
+                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-green/10 dark:bg-app-green/20 text-app-positive">
                                         <Icon name="check" size={24} />
                                     </div>
                                     <div>
@@ -2837,7 +2969,7 @@
                             </div>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 last:border-0 anim-slide-up" style={{ '--enter-delay': '150ms' }}>
                                 <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-primary/10 dark:bg-app-primary/20 text-app-primary">
+                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-selected text-app-accent">
                                         <Icon name="target" size={24} />
                                     </div>
                                     <div>
@@ -2858,7 +2990,7 @@
                         <>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '50ms' }}>
                                 <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-green/10 dark:bg-app-green/20 text-app-green">
+                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-green/10 dark:bg-app-green/20 text-app-positive">
                                         <Icon name="arrowDownLeft" size={24} />
                                     </div>
                                     <div>
@@ -2867,7 +2999,7 @@
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-green text-base">+{fmt(filteredIncome)} €</p>
+                                    <p className="font-bold text-app-positive text-base">+{fmt(filteredIncome)} €</p>
                                     <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
                                         {total > 0 ? Math.round((filteredIncome / total) * 100) : 0}%
                                     </p>
@@ -2875,7 +3007,7 @@
                             </div>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 last:border-0 anim-slide-up" style={{ '--enter-delay': '100ms' }}>
                                 <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-red/10 dark:bg-app-red/20 text-app-red">
+                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-red/10 dark:bg-app-red/20 text-app-negative">
                                         <Icon name="arrowUpRight" size={24} />
                                     </div>
                                     <div>
@@ -2884,7 +3016,7 @@
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-red text-base">-{fmt(filteredExpenses)} €</p>
+                                    <p className="font-bold text-app-negative text-base">-{fmt(filteredExpenses)} €</p>
                                     <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
                                         {total > 0 ? Math.round((filteredExpenses / total) * 100) : 0}%
                                     </p>
@@ -2897,7 +3029,7 @@
             };
 
             return (
-                <div className="h-full w-full flex flex-col bg-app-bg dark:bg-[#0A0A0B] overflow-hidden">
+                <div className="h-full w-full flex flex-col overflow-hidden">
                     <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
                         <div className="flex flex-col pt-[90px] pb-6 relative">
                             <div className="text-center mb-4 px-5">
@@ -2912,7 +3044,7 @@
                             <div className="flex justify-center mb-6 relative z-50">
                                 <button
                                     onClick={() => setShowFilterMenu(!showFilterMenu)}
-                                    className="flex items-center gap-2 bg-white dark:bg-[#2A2A2E] border border-gray-200 dark:border-white/10 text-app-text dark:text-white px-5 py-2.5 rounded-full font-semibold text-sm transition-all shadow-sm"
+                                    className="flex items-center gap-2 bg-white dark:bg-app-field border border-app-border text-app-text dark:text-white px-5 py-2.5 rounded-full font-semibold text-sm transition-all shadow-sm"
                                 >
                                     {timeFilter === 'week' ? 'Diese Woche' : timeFilter === 'month' ? 'Dieser Monat' : 'Dieses Jahr'}
                                     <Icon name="chevDown" size={16} className={`transition-transform ${showFilterMenu ? 'rotate-180' : ''}`} />
@@ -2921,7 +3053,7 @@
                                 {filterMenuVisible && (
                                     <>
                                         {showFilterMenu && <div className="absolute inset-0 z-40" onClick={() => setShowFilterMenu(false)} />}
-                                        <div data-open={showFilterMenu} inert={showFilterMenu ? undefined : ''} className="motion-presence motion-dropdown absolute top-full mt-2 bg-white dark:bg-[#2A2A2E] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50 flex flex-col min-w-[140px]">
+                                        <div data-open={showFilterMenu} inert={showFilterMenu ? undefined : ''} className="motion-presence motion-dropdown absolute top-full mt-2 bg-white dark:bg-app-field border border-app-border rounded-2xl shadow-2xl overflow-hidden z-50 flex flex-col min-w-[140px]">
                                             {[
                                                 { id: 'week', label: 'Diese Woche' },
                                                 { id: 'month', label: 'Dieser Monat' },
@@ -2930,7 +3062,7 @@
                                                 <button
                                                     key={opt.id}
                                                     onClick={() => { setTimeFilter(opt.id); setShowFilterMenu(false); }}
-                                                    className={`px-4 py-3 text-sm font-semibold text-left transition-colors ${timeFilter === opt.id ? 'text-app-primary bg-gray-50 dark:bg-white/5' : 'text-app-text dark:text-white hover:bg-gray-50 dark:hover:bg-white/5'}`}
+                                                    className={`px-4 py-3 text-sm font-semibold text-left transition-colors ${timeFilter === opt.id ? 'text-app-accent bg-app-selected' : 'text-app-text dark:text-white hover:bg-app-field'}`}
                                                 >
                                                     {opt.label}
                                                 </button>
@@ -2970,13 +3102,13 @@
                                 ))}
                             </div>
 
-                            <div className="bg-white dark:bg-[#1C1C1E] rounded-t-[32px] w-full px-4 pt-6 pb-32 min-h-[400px] flex flex-col border-t border-gray-100 dark:border-white/5 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] dark:shadow-none">
+                            <div className="bg-app-card rounded-t-[32px] w-full px-4 pt-6 pb-32 min-h-[400px] flex flex-col border-t border-app-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] dark:shadow-none">
                                 <div className="relative flex items-center mb-4 h-10">
                                     <h3 aria-hidden={isSearchOpen} className="search-heading text-lg font-bold text-app-text dark:text-white">
                                         {activeCategory || activeBar !== null ? 'Details' : 'Kategorien'}
                                     </h3>
                                     
-                                    <div data-open={isSearchOpen} className="search-morph absolute right-0 flex items-center border bg-gray-100 dark:bg-[#2A2A2E] [--search-border:#E5E7EB] dark:[--search-border:rgba(255,255,255,0.1)] data-[open=true]:focus-within:ring-2 data-[open=true]:focus-within:ring-app-primary">
+                                    <div data-open={isSearchOpen} className="search-morph absolute right-0 flex items-center border bg-gray-100 dark:bg-app-field [--search-border:#E5E7EB] dark:[--search-border:rgba(255,255,255,0.1)] data-[open=true]:focus-within:ring-2 data-[open=true]:focus-within:ring-app-primary">
                                         <input
                                             ref={searchInput}
                                             type="text"
@@ -2993,7 +3125,7 @@
                                         {searchQuery && isSearchOpen && (
                                             <button 
                                                 onClick={() => setSearchQuery('')} 
-                                                className="absolute right-12 top-1/2 -translate-y-1/2 text-app-textMuted dark:text-gray-400 bg-gray-200 dark:bg-[#3A3A3E] rounded-full p-1"
+                                                className="absolute right-12 top-1/2 -translate-y-1/2 text-app-textMuted dark:text-gray-400 bg-gray-200 dark:bg-app-field rounded-full p-1"
                                             >
                                                 <Icon name="x" size={12} />
                                             </button>
@@ -3023,7 +3155,7 @@
                                                 <p className="text-center text-app-textMuted dark:text-gray-400 text-sm py-10">Keine Transaktionen gefunden.</p>
                                             ) : (
                                                 displayedResults.map(tx => (
-                                                    <div key={tx.id} className="flex items-center justify-between bg-gray-50 dark:bg-[#2A2A2E] p-3 rounded-xl border border-gray-200 dark:border-white/5">
+                                                    <div key={tx.id} className="flex items-center justify-between bg-app-field p-3 rounded-xl border border-gray-200 dark:border-white/5">
                                                         <div className="flex items-center gap-3">
                                                             <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-white/5 flex items-center justify-center text-app-textMuted dark:text-white shrink-0">
                                                                 <Icon name={tx.icon || 'shoppingBag'} size={18} />
@@ -3128,15 +3260,15 @@
                             <div className="flex items-center justify-between relative mt-2">
                                 <span className="text-[10px] font-bold text-app-textMuted dark:text-app-darkTextMuted uppercase tracking-wider">{state.wishlist.length} Wünsche</span>
                                 <div className="relative">
-                                    <button onClick={() => setShowSortMenu(v => !v)} className="flex items-center gap-1.5 text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full transition-transform">
+                                    <button onClick={() => setShowSortMenu(v => !v)} className="flex items-center gap-1.5 text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted bg-app-field px-3 py-1.5 rounded-full transition-transform">
                                         <Icon name="sort" size={12} /> {sortLabels[sortMode]}
                                     </button>
                                     {sortMenuVisible && (
                                         <>
                                             {showSortMenu && <div className="fixed inset-0 z-30" onClick={() => setShowSortMenu(false)} />}
-                                            <div data-open={showSortMenu} inert={showSortMenu ? undefined : ''} className="motion-presence motion-dropdown absolute right-0 top-full mt-1 bg-white dark:bg-[#2A2A2E] border border-app-border dark:border-white/10 rounded-xl shadow-xl overflow-hidden z-40 min-w-[130px]">
+                                            <div data-open={showSortMenu} inert={showSortMenu ? undefined : ''} className="motion-presence motion-dropdown absolute right-0 top-full mt-1 bg-white dark:bg-app-field border border-app-border dark:border-white/10 rounded-xl shadow-xl overflow-hidden z-40 min-w-[130px]">
                                                 {Object.entries(sortLabels).map(([key, label]) => (
-                                                    <button key={key} onClick={() => { setSortMode(key); setShowSortMenu(false); }} className={`w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors ${sortMode === key ? 'text-app-primary bg-app-primary/10' : 'text-app-text dark:text-white hover:bg-gray-50 dark:hover:bg-white/5'}`}>{label}</button>
+                                                    <button key={key} onClick={() => { setSortMode(key); setShowSortMenu(false); }} className={`w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors ${sortMode === key ? 'text-app-accent bg-app-selected' : 'text-app-text dark:text-white hover:bg-app-field'}`}>{label}</button>
                                                 ))}
                                             </div>
                                         </>
@@ -3154,7 +3286,7 @@
                                     const progress = w.completed ? 100 : Math.min(100, (state.balance / w.amount) * 100);
                                     const progressColor = progress >= 100 ? '#10B981' : progress >= 50 ? '#F59E0B' : '#3B82F6';
                                     return (
-                                        <div key={w.id} className={`rounded-xl px-3 py-2.5 anim-slide-up border transition-colors ${w.completed ? 'bg-gray-50/50 dark:bg-gray-900/20 border-transparent' : 'bg-gray-50 dark:bg-gray-900/50 border-app-border dark:border-app-darkBorder'} ${w.priority && !w.completed ? 'border-app-amber/40' : ''}`}>
+                                        <div key={w.id} className={`rounded-xl px-3 py-2.5 anim-slide-up border transition-colors ${w.completed ? 'bg-gray-50/50 dark:bg-gray-900/20 border-transparent' : 'bg-app-field border-app-border dark:border-app-darkBorder'} ${w.priority && !w.completed ? 'border-app-amber/40' : ''}`}>
                                             {isWishOfMonth && (
                                                 <div className="flex items-center gap-1 mb-1.5">
                                                     <Icon name="star" size={10} className="text-amber-500 fill-amber-500" />
@@ -3194,8 +3326,8 @@
                                                             </button>
                                                         </>
                                                     )}
-                                                    <button onClick={() => handleEditClick(w)} className="p-1.5 text-gray-400 hover:text-app-primary transition-colors"><Icon name="pencil" size={14} /></button>
-                                                    <button onClick={() => deleteWish(w.id)} className="p-1.5 text-gray-400 hover:text-app-red transition-colors"><Icon name="trash" size={14} /></button>
+                                                    <button onClick={() => handleEditClick(w)} className="p-1.5 text-gray-400 hover:text-app-accent transition-colors"><Icon name="pencil" size={14} /></button>
+                                                    <button onClick={() => deleteWish(w.id)} className="p-1.5 text-gray-400 hover:text-app-negative transition-colors"><Icon name="trash" size={14} /></button>
                                                 </div>
                                             </div>
                                             {!w.completed && (
@@ -3259,9 +3391,9 @@
 
                             <div className="flex gap-2">
                                 {editingId && (
-                                    <button onClick={resetForm} className="finance-action flex-1 py-3 rounded-2xl bg-gray-200 dark:bg-gray-800 font-bold text-sm text-app-textMuted transition-all">Abbrechen</button>
+                                    <button onClick={resetForm} className="finance-action flex-1 py-3 rounded-2xl bg-app-field font-bold text-sm text-app-textMuted transition-all">Abbrechen</button>
                                 )}
-                                <button onClick={handleSave} disabled={!valid} className={`finance-action flex-1 py-3 rounded-2xl font-bold text-sm transition-all ${valid ? 'bg-app-amber text-white shadow-lg shadow-app-amber/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>
+                                <button onClick={handleSave} disabled={!valid} className={`finance-action flex-1 py-3 rounded-2xl font-bold text-sm transition-all ${valid ? 'bg-app-amber text-white shadow-lg shadow-app-amber/25' : 'bg-app-field text-app-textMuted'}`}>
                                     {editingId ? 'Speichern' : 'Hinzufügen'}
                                 </button>
                             </div>
@@ -3302,18 +3434,18 @@
                                     <input type="text" inputMode="decimal" value={target} onChange={e => setTarget(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-pink focus:ring-2 focus:ring-app-pink/20 tabular-nums" />
                                 </div>
                             </div>
-                            <button onClick={handleSave} disabled={!validGoal} className={`finance-action w-full py-3 rounded-2xl font-bold text-sm transition-all ${validGoal ? 'bg-app-pink text-white shadow-lg shadow-app-pink/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>Ziel speichern</button>
+                            <button onClick={handleSave} disabled={!validGoal} className={`finance-action w-full py-3 rounded-2xl font-bold text-sm transition-all ${validGoal ? 'bg-app-pink text-white shadow-lg shadow-app-pink/25' : 'bg-app-field text-app-textMuted'}`}>Ziel speichern</button>
                         </div>
 
                         <div className="border-t border-app-border dark:border-app-darkBorder pt-4">
                             <p className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted uppercase tracking-wider mb-3">Geld verschieben</p>
                             <div className="relative mb-3">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-app-textMuted">€</span>
-                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 tabular-nums" />
+                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 tabular-nums" />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                                <button onClick={() => { if (canDeposit && addToSavings(amtNum)) setAmount(''); }} disabled={!canDeposit} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canDeposit ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>+ Einzahlen</button>
-                                <button onClick={() => { if (canWithdraw && withdrawFromSavings(amtNum)) setAmount(''); }} disabled={!canWithdraw} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canWithdraw ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>− Entnehmen</button>
+                                <button onClick={() => { if (canDeposit && addToSavings(amtNum)) setAmount(''); }} disabled={!canDeposit} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canDeposit ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-app-field text-app-textMuted'}`}>+ Einzahlen</button>
+                                <button onClick={() => { if (canWithdraw && withdrawFromSavings(amtNum)) setAmount(''); }} disabled={!canWithdraw} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canWithdraw ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted'}`}>− Entnehmen</button>
                             </div>
                             <p className="text-[10px] text-app-textMuted dark:text-app-darkTextMuted mt-2 text-center tabular-nums">Guthaben: {fmt(balance)} € · Sparziel: {fmt(savingsGoal.current)} €</p>
                         </div>
@@ -3340,18 +3472,18 @@
 
             return (
                 <div data-open={open} inert={open ? undefined : ''} className="motion-presence motion-sheet fixed inset-0 z-[200] bg-app-bg dark:bg-app-darkBg flex flex-col">
-                    <div className="sticky top-0 z-20 bg-white/80 dark:bg-app-darkCard/80 backdrop-blur-md px-6 pb-4 border-b border-app-border dark:border-app-darkBorder flex items-center justify-between safe-top">
+                    <div className="sticky top-0 z-20 bg-app-card backdrop-blur-md px-6 pb-4 border-b border-app-border dark:border-app-darkBorder flex items-center justify-between safe-top">
                         <div>
                             <h3 className="text-xl font-black tracking-tight text-app-text dark:text-app-darkText">Deine Reise</h3>
                             <p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Meistere alle 10 Level</p>
                         </div>
-                        <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={20} /></button>
+                        <button onClick={onClose} className="p-2 rounded-full bg-app-field text-app-textMuted"><Icon name="x" size={20} /></button>
                     </div>
 
                     <div className="flex-1 relative overflow-y-auto p-6 pt-10 pb-20">
                         <div className="absolute top-8 bottom-8 left-1/2 -translate-x-1/2 w-2.5 bg-gray-300 dark:bg-gray-700 rounded-full overflow-hidden z-0 flex flex-col">
                             <div
-                                className="w-full bg-blue-500 shadow-[0_0_15px_rgba(59,130,246,1)] transition-all duration-700 ease-out"
+                                className="w-full bg-app-accent transition-all duration-700 ease-out"
                                 style={{ height: `${Math.min(completedChallenges.length / (CHALLENGES.length - 1), 8/9) * 100}%` }}
                             />
                             {completedChallenges.length >= 9 && (
@@ -3371,7 +3503,7 @@
 
                                 return (
                                     <div key={ch.level} className={`relative flex w-full ${isLeft ? 'justify-start pl-4 pr-12' : 'justify-end pr-4 pl-12'}`}>
-                                        <div className={`absolute top-8 h-2.5 ${isLeft ? 'left-12 right-1/2' : 'left-1/2 right-12'} z-0 rounded-full transition-all duration-500 ${isCompleted ? (isLastSegment ? 'bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,1)]' : 'bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,1)]') : isActive && isLastSegment ? 'bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,1)]' : 'bg-gray-300 dark:bg-gray-700'}`} />
+                                        <div className={`absolute top-8 h-2.5 ${isLeft ? 'left-12 right-1/2' : 'left-1/2 right-12'} z-0 rounded-full transition-all duration-500 ${isCompleted ? (isLastSegment ? 'bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,1)]' : 'bg-app-accent') : isActive && isLastSegment ? 'bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,1)]' : 'bg-gray-300 dark:bg-gray-700'}`} />
 
                                         <div className={`relative flex flex-col items-center ${isLeft ? 'items-start' : 'items-end'} w-[130px]`}>
                                             {isCompleted && (
@@ -3389,7 +3521,7 @@
                                             <div className={`
                                                 w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg transition-all duration-300 relative z-10
                                                 ${isCompleted ? 'bg-app-green text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]' : 
-                                                  isActive ? (isLastSegment ? 'bg-amber-400 text-white shadow-[0_0_20px_rgba(251,191,36,0.6)] scale-110 ring-4 ring-amber-400/20' : 'bg-app-primary text-white shadow-[0_0_20px_rgba(59,130,246,0.6)] scale-110 ring-4 ring-app-primary/20') : 
+                                                  isActive ? (isLastSegment ? 'bg-amber-400 text-white shadow-[0_0_20px_rgba(251,191,36,0.6)] scale-110 ring-4 ring-amber-400/20' : 'bg-app-primary text-white shadow-lg shadow-app-primary/25 scale-110 ring-4 ring-app-primary/20') :
                                                   'bg-gray-300 dark:bg-gray-800 text-gray-500 dark:text-gray-500 shadow-none'}
                                             `}>
                                                 {isCompleted ? (
@@ -3400,8 +3532,8 @@
                                                     <Icon name="lock" size={24} />
                                                 )}
                                             </div>
-                                            <div className={`mt-2.5 bg-white dark:bg-app-darkCard border border-app-border dark:border-app-darkBorder px-2 py-1.5 rounded-lg shadow-sm w-full ${isLeft ? 'text-left' : 'text-right'} z-10`}>
-                                                <p className={`text-[11px] leading-tight font-bold ${isActive ? (isLastSegment ? 'text-amber-400' : 'text-app-primary') : 'text-app-text dark:text-app-darkText'}`}>{ch.title}</p>
+                                            <div className={`mt-2.5 bg-app-card border border-app-border dark:border-app-darkBorder px-2 py-1.5 rounded-lg shadow-sm w-full ${isLeft ? 'text-left' : 'text-right'} z-10`}>
+                                                <p className={`text-[11px] leading-tight font-bold ${isActive ? (isLastSegment ? 'text-amber-400' : 'text-app-accent') : 'text-app-text dark:text-app-darkText'}`}>{ch.title}</p>
                                                 <p className="text-[9px] leading-tight text-app-textMuted dark:text-app-darkTextMuted mt-0.5 whitespace-normal break-words">{ch.desc}</p>
                                             </div>
                                         </div>
@@ -3445,7 +3577,7 @@
                         <FinanceSheetHeader title="Wochenlimit anpassen" description="Setze dein Limit für die Woche." onClose={onClose} />
                         <div className="relative mb-5">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
-                            <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all tabular-nums" />
+                            <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all tabular-nums" />
                         </div>
                         <button onClick={handleSave} className="finance-action w-full py-4 rounded-2xl bg-app-primary text-white font-bold text-sm shadow-lg shadow-app-primary/25">Limit speichern</button>
                     </div>
@@ -3490,12 +3622,12 @@
                                 <label className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Limit (€)</label>
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
-                                    <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all tabular-nums" />
+                                    <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all tabular-nums" />
                                 </div>
                             </div>
                         </div>
 
-                        <button onClick={handleSave} disabled={!category || !(parseFloat(amount) > 0)} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${category && parseFloat(amount) > 0 ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>Limit speichern</button>
+                        <button onClick={handleSave} disabled={!category || !(parseFloat(amount) > 0)} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${category && parseFloat(amount) > 0 ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}>Limit speichern</button>
                     </div>
                 </Modal>
             );
@@ -3599,7 +3731,7 @@
                             </div>
                         </div>
                         
-                        <div className="bg-white dark:bg-app-darkCard p-4 flex items-center justify-between">
+                        <div className="bg-app-card p-4 flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <div className="flex -space-x-1">
                                     {[...Array(3)].map((_, i) => (
@@ -3610,7 +3742,7 @@
                                     {completedCount} von 10 Leveln
                                 </span>
                             </div>
-                            <span className="text-xs font-bold text-app-primary flex items-center gap-1 group-hover:gap-2 transition-all">
+                            <span className="text-xs font-bold text-app-accent flex items-center gap-1 group-hover:gap-2 transition-all">
                                 Karte ansehen <Icon name="chevronRight" size={14} />
                             </span>
                         </div>
@@ -3705,7 +3837,7 @@
 
         function AppShell() {
             usePressMotion();
-            const { state, toast, clearUnread, celebrate } = useApp();
+            const { state, appearance, toast, clearUnread, celebrate } = useApp();
             const [page, setPage] = useState(0);
             const [chartIndex, setChartIndex] = useState(0);
             const [showMoney, setShowMoney] = useState(false);
@@ -3788,7 +3920,8 @@
                 <>
                     {showIntro && <MotionIntro ready={state.ready} profilePic={state.profilePic} targetRef={introTarget} onFinish={finishIntro} />}
                     {state.ready && (
-                        <div inert={showIntro ? '' : undefined} className={`absolute inset-0 flex flex-col overflow-hidden ${showIntro ? 'intro-app' : ''}`} style={{ backgroundColor: state.bgColor || (state.darkMode ? '#0A0A0B' : '#F5F5F7') }} {...swipe}>
+                        <div inert={showIntro ? '' : undefined} className={`absolute inset-0 flex flex-col overflow-hidden bg-app-bg ${showIntro ? 'intro-app' : ''}`} {...swipe}>
+                            <Wallpaper appearance={appearance} />
                             
                             <div className="flex-1 overflow-hidden relative">
                                 <div className="pages-slider h-full gpu" style={{ transform: `translateX(-${page * 100}%)` }}>
@@ -3825,7 +3958,7 @@
                                 </div>
                             </div>
 
-                            <nav className={`absolute bottom-0 left-0 right-0 bg-white/85 dark:bg-[#141416]/85 backdrop-blur-xl border-t border-app-border dark:border-gray-800 flex items-center pt-3 pb-3 safe-bottom z-40 transition-all duration-[var(--motion-spatial)] ease-[var(--motion-ease)] ${page === 0 ? 'justify-center' : 'justify-around'}`}>
+                            <nav className={`absolute bottom-0 left-0 right-0 bg-app-card backdrop-blur-xl border-t border-app-border dark:border-gray-800 flex items-center pt-3 pb-3 safe-bottom z-40 transition-all duration-[var(--motion-spatial)] ease-[var(--motion-ease)] ${page === 0 ? 'justify-center' : 'justify-around'}`}>
                                 {pages.map((p, i) => {
                                     const isHidden = page === 0 && i !== 0;
                                     return (
@@ -3834,7 +3967,7 @@
                                             onClick={() => handlePageChange(i)} 
                                             className={`flex flex-col items-center gap-1 transition-all duration-[var(--motion-spatial)] ease-[var(--motion-ease)] ${
                                                 isHidden ? 'w-0 opacity-0 scale-50 overflow-hidden pointer-events-none' : 'w-[80px] opacity-100 scale-100'
-                                            } ${page === i ? 'text-app-primary' : 'text-app-textMuted dark:text-app-darkTextMuted'}`}
+                                            } ${page === i ? 'text-app-accent' : 'text-app-textMuted dark:text-app-darkTextMuted'}`}
                                         >
                                             <div className={`transition-transform duration-300 ${page === i ? 'scale-110' : 'scale-100'}`}><Icon name={p.icon} size={22} /></div>
                                             <span className="text-[9px] font-bold tracking-wide whitespace-nowrap">{p.label}</span>
@@ -3857,12 +3990,12 @@
                                             <h3 className="text-lg font-bold">Kategorien bearbeiten</h3>
                                             <p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-1">Klicke auf den Mülleimer, um eine Kategorie zu löschen.</p>
                                         </div>
-                                        <button onClick={() => setIsDeleteMode(false)} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted transition-transform"><Icon name="x" size={20}/></button>
+                                        <button onClick={() => setIsDeleteMode(false)} className="p-2 rounded-full bg-app-field text-app-textMuted transition-transform"><Icon name="x" size={20}/></button>
                                     </div>
                                     
                                     <div className="space-y-2 pb-4">
                                         {state.categories.map(cat => (
-                                            <div key={cat.id} className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-[#2A2A2E] border border-transparent dark:border-white/5">
+                                            <div key={cat.id} className="flex items-center justify-between p-2.5 rounded-xl bg-app-field border border-transparent dark:border-white/5">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-9 h-9 rounded-full flex items-center justify-center text-white shadow-sm" style={{backgroundColor: cat.color}}>
                                                         <Icon name={cat.icon || 'shoppingBag'} size={16}/>
@@ -3880,7 +4013,7 @@
                                                     disabled={cat.amount > 0}
                                                     className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                                                         cat.amount > 0 
-                                                        ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed' 
+                                                        ? 'bg-app-field text-gray-400 cursor-not-allowed'
                                                         : 'bg-red-500 text-white shadow-lg shadow-red-500/30'
                                                     }`}
                                                 >
