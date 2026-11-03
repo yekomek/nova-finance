@@ -97,6 +97,88 @@
         .motion-screen { --motion-offset: scale(0.96); }
         .motion-settings { transition-property: opacity, transform, background-color; }
         .motion-dropdown { --motion-offset: translateY(-6px) scale(0.98); transform-origin: top; }
+        .finance-sheet-backdrop { background: rgb(0 0 0 / 44%); backdrop-filter: blur(4px); }
+        .finance-sheet {
+            --sheet-inset: max(12px, env(safe-area-inset-bottom));
+            --sheet-padding: clamp(16px, 5vw, 24px);
+            --sheet-field: #f6f7f9;
+            --sheet-line: #e2e5eb;
+            --sheet-selected: #eaf2ff;
+            --sheet-selection-text: #2059a9;
+            width: min(calc(100% - 24px), 480px);
+            max-height: calc(var(--sheet-viewport, 100dvh) - clamp(32px, var(--sheet-headroom, 17dvh), 132px) - var(--sheet-inset));
+            margin-bottom: calc(var(--sheet-inset) + var(--sheet-keyboard-inset, 0px));
+            overflow: auto;
+            overscroll-behavior: contain;
+            border: 1px solid var(--sheet-line);
+            border-radius: 24px;
+            box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+        }
+        .dark .finance-sheet {
+            --sheet-field: #1e2026;
+            --sheet-line: #333640;
+            --sheet-selected: #21334c;
+            --sheet-selection-text: #d4e5ff;
+        }
+        .finance-sheet-body { padding: 18px var(--sheet-padding) var(--sheet-padding); }
+        .finance-sheet-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+        .finance-sheet-header h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
+        .finance-sheet-header p { margin-top: 4px; font-size: 0.8125rem; line-height: 1.4; }
+        .finance-sheet-close {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--sheet-line);
+            border-radius: 50%;
+            background: var(--sheet-field);
+        }
+        .finance-sheet input {
+            min-width: 0;
+            min-height: 44px;
+            border-radius: 12px;
+            background: var(--sheet-field);
+            font-size: 1rem;
+        }
+        .finance-sheet input.finance-amount {
+            padding: 10px 16px 10px 38px;
+            text-align: left;
+            font-size: 1.55rem;
+            font-weight: 650;
+            line-height: 1.25;
+        }
+        .finance-sheet .finance-chip {
+            min-height: 36px;
+            border: 1px solid var(--sheet-line);
+            border-radius: 10px;
+            background: var(--sheet-field);
+        }
+        .finance-sheet .finance-chip[aria-pressed="true"] {
+            border-color: var(--sheet-selection-text);
+            background: var(--sheet-selected);
+            color: var(--sheet-selection-text);
+        }
+        .finance-sheet .finance-swatch {
+            display: grid;
+            place-items: center;
+            min-height: 36px;
+            border: 1px solid var(--sheet-line);
+            border-radius: 10px;
+        }
+        .finance-sheet .finance-swatch[aria-pressed="true"] { border-color: currentColor; }
+        .finance-sheet .finance-action {
+            min-height: 44px;
+            border-radius: 12px;
+            padding-block: 10px;
+            box-shadow: none;
+        }
+        .finance-sheet .finance-action.bg-app-primary { background: #245dbe; }
+        .finance-sheet .finance-action.bg-app-green { background: #146b50; }
+        .finance-sheet .finance-action.bg-app-red { background: #ac3343; }
+        .finance-sheet .finance-action.bg-app-pink { background: #a22d64; }
+        .finance-sheet .finance-action.bg-app-amber { background: #86531d; }
+        .finance-sheet button:focus-visible { outline: 2px solid var(--sheet-selection-text); outline-offset: 2px; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
         @keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
@@ -1201,16 +1283,64 @@
             return open || retained;
         }
 
-        function Modal({ open, onClose, children }) {
+        function Modal({ open, onClose, financeTitle, children }) {
             const visible = useMotionPresence(open);
+            const panelRef = useRef(null);
+            useEffect(() => {
+                if (!financeTitle || !open) return;
+                const panel = panelRef.current;
+                const trigger = document.activeElement;
+                panel?.focus({ preventScroll: true });
+                return () => {
+                    const focused = document.activeElement;
+                    if (trigger instanceof HTMLElement && trigger.isConnected && (panel?.contains(focused) || focused === document.body)) {
+                        trigger.focus({ preventScroll: true });
+                    }
+                };
+            }, [financeTitle, open]);
+            useEffect(() => {
+                const viewport = window.visualViewport;
+                const panel = panelRef.current;
+                if (!financeTitle || !visible || !viewport || !panel) return;
+                const resize = () => {
+                    const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+                    panel.style.setProperty('--sheet-viewport', `${viewport.height}px`);
+                    panel.style.setProperty('--sheet-headroom', `${viewport.height * 0.17}px`);
+                    panel.style.setProperty('--sheet-keyboard-inset', `${bottom}px`);
+                };
+                resize();
+                viewport.addEventListener('resize', resize);
+                viewport.addEventListener('scroll', resize);
+                return () => {
+                    viewport.removeEventListener('resize', resize);
+                    viewport.removeEventListener('scroll', resize);
+                };
+            }, [financeTitle, visible]);
             if (!visible) return null;
 
-            return (
-                <div data-open={!!open} className="motion-presence fixed inset-0 z-[200] bg-black/60 backdrop-blur-md flex items-end justify-center" onClick={open ? onClose : undefined}>
-                    <div data-open={!!open} inert={open ? undefined : ''} onClick={e => e.stopPropagation()} className="motion-presence motion-sheet w-full bg-white dark:bg-app-darkCard rounded-t-[28px] flex flex-col max-h-[90dvh] safe-bottom">
+            const overlay = (
+                <div data-open={!!open} className={`motion-presence inset-0 z-[200] flex items-end justify-center ${financeTitle ? 'absolute finance-sheet-backdrop' : 'fixed bg-black/60 backdrop-blur-md'}`} onClick={open ? onClose : undefined}>
+                    <div ref={panelRef} data-open={!!open} inert={open ? undefined : ''} onClick={e => e.stopPropagation()}
+                        role={financeTitle ? 'dialog' : undefined} aria-label={financeTitle} tabIndex={financeTitle ? -1 : undefined}
+                        className={`motion-presence motion-sheet bg-white dark:bg-app-darkCard ${financeTitle ? 'finance-sheet' : 'w-full rounded-t-[28px] flex flex-col max-h-[90dvh] safe-bottom'}`}>
                         {children}
                     </div>
                 </div>
+            );
+            return financeTitle ? ReactDOM.createPortal(overlay, document.getElementById('root')) : overlay;
+        }
+
+        function FinanceSheetHeader({ title, description, onClose }) {
+            return (
+                <header className="finance-sheet-header">
+                    <div>
+                        <h3>{title}</h3>
+                        <p className="text-app-textMuted dark:text-app-darkTextMuted">{description}</p>
+                    </div>
+                    <button type="button" onClick={onClose} aria-label={`${title} schließen`} className="finance-sheet-close text-app-textMuted dark:text-app-darkTextMuted">
+                        <Icon name="x" size={18} />
+                    </button>
+                </header>
             );
         }
 
@@ -1574,24 +1704,21 @@
             const valid = num > 0;
             const handleAdd = () => { if (!valid) return; if (addIncome(num, note.trim() || 'Einzahlung')) onClose(); };
             return (
-                <Modal open={open} onClose={onClose}>
-                    <div className="p-6">
-                        <div className="flex items-start justify-between mb-6">
-                            <div><h3 className="text-xl font-bold">Geld hinzufügen</h3><p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Der Betrag wird gutgeschrieben</p></div>
-                            <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
-                        </div>
+                <Modal open={open} onClose={onClose} financeTitle="Geld hinzufügen">
+                    <div className="finance-sheet-body">
+                        <FinanceSheetHeader title="Geld hinzufügen" description="Der Betrag wird gutgeschrieben" onClose={onClose} />
                         <div className="relative mb-4">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-app-textMuted">€</span>
-                            <input type="text" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl pl-12 pr-4 py-5 text-3xl font-black text-center focus:outline-none focus:border-app-green focus:ring-2 focus:ring-app-green/20 transition-all tabular-nums" />
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
+                            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-green focus:ring-2 focus:ring-app-green/20 transition-all tabular-nums" />
                         </div>
                         <div className="flex gap-2 flex-wrap justify-center mb-5">
-                            {[5, 10, 20, 50, 100].map(q => (<button key={q} type="button" onClick={() => setAmount(String(q))} className="px-3.5 py-2 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-bold text-app-textMuted hover:bg-app-green hover:text-white transition-all">+{q} €</button>))}
+                            {[5, 10, 20, 50, 100].map(q => (<button key={q} type="button" onClick={() => setAmount(String(q))} className="finance-chip px-3 py-2 text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted transition-colors hover:text-app-green">+{q} €</button>))}
                         </div>
                         <div className="mb-5">
                             <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Notiz (optional)</label>
-                            <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder="z.B. Taschengeld" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all" />
+                            <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder="z.B. Taschengeld" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all" />
                         </div>
-                        <button type="button" onClick={handleAdd} className={`w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>{valid ? `+${fmt(num)} € einzahlen` : 'Betrag eingeben'}</button>
+                        <button type="button" onClick={handleAdd} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>{valid ? `+${fmt(num)} € einzahlen` : 'Betrag eingeben'}</button>
                     </div>
                 </Modal>
             );
@@ -1615,35 +1742,32 @@
                 if (addExpense(num, merchant.trim(), finalCat, preset?.icon || 'shoppingBag')) onClose();
             };
             return (
-                <Modal open={open} onClose={onClose}>
-                    <div className="p-6">
-                        <div className="flex items-start justify-between mb-6">
-                            <div><h3 className="text-xl font-bold">Ausgabe hinzufügen</h3><p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Der Betrag wird abgezogen</p></div>
-                            <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
-                        </div>
+                <Modal open={open} onClose={onClose} financeTitle="Ausgabe hinzufügen">
+                    <div className="finance-sheet-body">
+                        <FinanceSheetHeader title="Ausgabe hinzufügen" description="Der Betrag wird abgezogen" onClose={onClose} />
                         <div className="relative mb-5">
-                            <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black ${isOverLimit ? 'text-app-red' : 'text-app-textMuted'}`}>€</span>
-                            <input type="text" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className={`w-full bg-gray-50 dark:bg-gray-900/60 border ${isOverLimit ? 'border-app-red focus:border-app-red focus:ring-app-red/20' : 'border-app-border dark:border-app-darkBorder focus:border-app-red focus:ring-2 focus:ring-app-red/20'} rounded-2xl pl-12 pr-4 py-5 text-3xl font-black text-center focus:outline-none transition-all tabular-nums`} />
+                            <span className={`absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold ${isOverLimit ? 'text-app-red' : 'text-app-textMuted'}`}>€</span>
+                            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className={`finance-amount w-full border ${isOverLimit ? 'border-app-red focus:border-app-red focus:ring-app-red/20' : 'border-app-border dark:border-app-darkBorder focus:border-app-red focus:ring-2 focus:ring-app-red/20'} rounded-2xl focus:outline-none transition-all tabular-nums`} />
                         </div>
                         {isOverLimit && (<p className="text-xs font-bold text-app-red text-center mb-4 anim-fade-in">⚠️ Nicht genug Guthaben! (Saldo: {fmt(state.balance)} €)</p>)}
                         <div className="space-y-4 mb-6">
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Händler / Beschreibung</label>
-                                <input type="text" value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="z.B. Starbucks" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all" />
+                                <input type="text" value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="z.B. Starbucks" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all" />
                             </div>
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Kategorie</label>
                                 {!creatingCat ? (
                                     <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-1">
-                                        {state.categories.map(c => (<button key={c.id} type="button" onClick={() => setCategory(c.name)} className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1 ${category === c.name ? 'bg-app-primary text-white' : 'bg-gray-100 dark:bg-gray-800 text-app-textMuted dark:text-app-darkTextMuted'}`}><Icon name={c.icon} size={14}/>{c.name}</button>))}
-                                        <button type="button" onClick={() => setCreatingCat(true)} className="px-3 py-2 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-app-textMuted dark:text-app-darkTextMuted hover:bg-app-primary hover:text-white transition-all">+ Neu</button>
+                                        {state.categories.map(c => (<button key={c.id} type="button" onClick={() => setCategory(c.name)} aria-pressed={category === c.name} className="finance-chip px-3 py-2 text-xs font-semibold transition-colors flex items-center gap-1"><Icon name={c.icon} size={14}/>{c.name}</button>))}
+                                        <button type="button" onClick={() => setCreatingCat(true)} className="finance-chip px-3 py-2 text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted transition-colors hover:text-app-primary">+ Neu</button>
                                     </div>
                                 ) : (
-                                    <div className="flex gap-2"><input type="text" autoFocus value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="Name der Kategorie" className="flex-1 bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-primary" /><button type="button" onClick={() => { setCreatingCat(false); setNewCat(''); }} className="px-4 rounded-2xl bg-gray-100 dark:bg-gray-800 text-sm font-bold text-app-textMuted"><Icon name="x" size={18} /></button></div>
+                                    <div className="flex gap-2"><input type="text" autoFocus value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="Name der Kategorie" className="min-w-0 flex-1 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-primary" /><button type="button" onClick={() => { setCreatingCat(false); setNewCat(''); }} className="px-4 rounded-2xl bg-gray-100 dark:bg-gray-800 text-sm font-bold text-app-textMuted"><Icon name="x" size={18} /></button></div>
                                 )}
                             </div>
                         </div>
-                        <button type="button" onClick={handleAdd} className={`w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-red text-white shadow-lg shadow-app-red/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>{num > 0 ? `-${fmt(num)} € verbuchen` : 'Betrag eingeben'}</button>
+                        <button type="button" onClick={handleAdd} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${valid ? 'bg-app-red text-white shadow-lg shadow-app-red/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>{num > 0 ? `-${fmt(num)} € verbuchen` : 'Betrag eingeben'}</button>
                     </div>
                 </Modal>
             );
@@ -1663,24 +1787,21 @@
             };
 
             return (
-                <Modal open={open} onClose={onClose}>
-                    <div className="p-5 pb-6">
-                        <div className="flex items-start justify-between mb-4">
-                            <div><h3 className="text-lg font-bold">Kategorie hinzufügen</h3><p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Erstelle deine eigene Kategorie</p></div>
-                            <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
-                        </div>
+                <Modal open={open} onClose={onClose} financeTitle="Kategorie hinzufügen">
+                    <div className="finance-sheet-body">
+                        <FinanceSheetHeader title="Kategorie hinzufügen" description="Erstelle deine eigene Kategorie" onClose={onClose} />
                         
                         <div className="space-y-3 mb-5">
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Name</label>
-                                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Haustier" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-app-primary" />
+                                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Haustier" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-app-primary" />
                             </div>
                             
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Icon auswählen</label>
                                 <div className="grid grid-cols-6 gap-1.5">
                                     {CAT_ICONS.map(i => (
-                                        <button key={i} onClick={() => setIcon(i)} className={`h-10 rounded-xl flex items-center justify-center transition-all ${icon === i ? 'bg-app-primary text-white scale-105 shadow-md' : 'bg-gray-100 dark:bg-gray-800 text-app-textMuted'}`}>
+                                        <button key={i} onClick={() => setIcon(i)} aria-pressed={icon === i} aria-label={i} className="finance-chip h-10 flex items-center justify-center transition-colors">
                                             <Icon name={i} size={18} />
                                         </button>
                                     ))}
@@ -1691,13 +1812,13 @@
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Farbe auswählen</label>
                                 <div className="grid grid-cols-4 gap-1.5">
                                     {CAT_COLORS.map(c => (
-                                        <button key={c} onClick={() => setColor(c)} className={`h-8 rounded-lg transition-all ${color === c ? 'scale-105 shadow-md border-2 border-white dark:border-app-darkBorder' : 'border-2 border-transparent'}`} style={{ backgroundColor: c }} />
+                                        <button key={c} onClick={() => setColor(c)} aria-pressed={color === c} aria-label={"Farbe " + c} className="finance-swatch"><span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full" style={{ backgroundColor: c }}>{color === c && <Icon name="check" size={12} className="text-white" />}</span></button>
                                     ))}
                                 </div>
                             </div>
                         </div>
                         
-                        <button onClick={handleSave} disabled={!name.trim()} className={`w-full py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 ${name.trim() ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>Hinzufügen</button>
+                        <button onClick={handleSave} disabled={!name.trim()} className={`finance-action w-full py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 ${name.trim() ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>Hinzufügen</button>
                     </div>
                 </Modal>
             );
@@ -2908,16 +3029,10 @@
             const sortLabels = { recent: 'Zuletzt', 'price-asc': 'Preis ↑', 'price-desc': 'Preis ↓', priority: 'Priorität' };
 
             return (
-                <Modal open={open} onClose={onClose}>
-                    <div className="flex flex-col max-h-[85dvh]">
-                        <div className="p-5 pb-3 shrink-0">
-                            <div className="flex items-start justify-between mb-2">
-                                <div>
-                                    <h3 className="text-xl font-bold">Wunschliste</h3>
-                                    <p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Offen: {fmt(total)} €</p>
-                                </div>
-                                <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
-                            </div>
+                <Modal open={open} onClose={onClose} financeTitle="Wunschliste">
+                    <div>
+                        <div className="finance-sheet-body">
+                            <FinanceSheetHeader title="Wunschliste" description={<>Offen: {fmt(total)} €</>} onClose={onClose} />
 
                             <div className="flex items-center justify-between relative mt-2">
                                 <span className="text-[10px] font-bold text-app-textMuted dark:text-app-darkTextMuted uppercase tracking-wider">{state.wishlist.length} Wünsche</span>
@@ -2939,7 +3054,7 @@
                             </div>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto px-5 space-y-2 pb-4">
+                        <div className="px-[var(--sheet-padding)] space-y-2 pb-4">
                             {state.wishlist.length === 0 ? (
                                 <p className="text-xs text-app-textMuted dark:text-app-darkTextMuted italic text-center py-4">Noch keine Wünsche. Füge deinen ersten hinzu!</p>
                             ) : (
@@ -2948,15 +3063,15 @@
                                     const progress = w.completed ? 100 : Math.min(100, (state.balance / w.amount) * 100);
                                     const progressColor = progress >= 100 ? '#10B981' : progress >= 50 ? '#F59E0B' : '#3B82F6';
                                     return (
-                                        <div key={w.id} className={`rounded-xl px-3 py-2.5 anim-slide-up border transition-colors ${w.completed ? 'bg-gray-50/50 dark:bg-gray-900/20 border-transparent' : 'bg-gray-50 dark:bg-gray-900/50 border-app-border dark:border-app-darkBorder'} ${w.priority && !w.completed ? 'ring-1 ring-app-amber/40' : ''}`}>
+                                        <div key={w.id} className={`rounded-xl px-3 py-2.5 anim-slide-up border transition-colors ${w.completed ? 'bg-gray-50/50 dark:bg-gray-900/20 border-transparent' : 'bg-gray-50 dark:bg-gray-900/50 border-app-border dark:border-app-darkBorder'} ${w.priority && !w.completed ? 'border-app-amber/40' : ''}`}>
                                             {isWishOfMonth && (
                                                 <div className="flex items-center gap-1 mb-1.5">
                                                     <Icon name="star" size={10} className="text-amber-500 fill-amber-500" />
-                                                    <span className="text-[9px] font-black text-amber-500 uppercase tracking-wider">Wunsch des Monats</span>
+                                                    <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">Wunsch des Monats</span>
                                                 </div>
                                             )}
-                                            <div className="flex items-center justify-between gap-2">
-                                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex items-center gap-2.5 min-w-[140px] flex-1">
                                                     <button onClick={() => toggleWish(w.id)} className={`shrink-0 w-5 h-5 rounded-full flex items-center justify-center transition-colors ${w.completed ? 'bg-app-green text-white' : 'border-2 border-gray-300 dark:border-gray-600 text-transparent hover:border-app-green'}`}>
                                                         <Icon name="check" size={12} />
                                                     </button>
@@ -2977,7 +3092,7 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-0.5 shrink-0">
+                                                <div className="ml-auto flex items-center gap-0.5 shrink-0">
                                                     {!w.completed && (
                                                         <>
                                                             <button onClick={() => setWishPriority(w.id, !w.priority)} className={`p-1.5 transition-colors ${w.priority ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`} title="Priorität">
@@ -3006,21 +3121,21 @@
                             )}
                         </div>
 
-                        <div className="p-5 pt-4 border-t border-app-border dark:border-app-darkBorder shrink-0 space-y-3 bg-white dark:bg-app-darkCard safe-bottom rounded-b-none">
+                        <div className="finance-sheet-body border-t border-app-border dark:border-app-darkBorder space-y-3">
                             <p className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted uppercase tracking-wider">
                                 {editingId ? 'Wunsch bearbeiten' : 'Neuer Wunsch'}
                             </p>
-                            <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Neue Kopfhörer" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-amber focus:ring-2 focus:ring-app-amber/20" />
+                            <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Neue Kopfhörer" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-amber focus:ring-2 focus:ring-app-amber/20" />
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-app-textMuted">€</span>
-                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-amber focus:ring-2 focus:ring-app-amber/20 tabular-nums" />
+                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-amber focus:ring-2 focus:ring-app-amber/20 tabular-nums" />
                             </div>
 
                             <div>
                                 <label className="text-[10px] font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1 block">Icon</label>
                                 <div className="grid grid-cols-6 gap-1">
                                     {WISH_ICONS.map(i => (
-                                        <button key={i} onClick={() => setIcon(i)} className={`h-8 rounded-lg flex items-center justify-center transition-all ${icon === i ? 'bg-app-amber text-white scale-105' : 'bg-gray-100 dark:bg-gray-800 text-app-textMuted'}`}>
+                                        <button key={i} onClick={() => setIcon(i)} aria-pressed={icon === i} aria-label={i} className="finance-chip h-10 flex items-center justify-center transition-colors">
                                             <Icon name={i} size={14} />
                                         </button>
                                     ))}
@@ -3031,14 +3146,14 @@
                                 <label className="text-[10px] font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1 block">Kategorie</label>
                                 <div className="flex flex-wrap gap-1.5">
                                     {WISH_CATEGORIES.map(c => (
-                                        <button key={c} onClick={() => setCategory(c)} className={`px-2.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all ${category === c ? 'bg-app-amber text-white' : 'bg-gray-100 dark:bg-gray-800 text-app-textMuted'}`}>{c}</button>
+                                        <button key={c} onClick={() => setCategory(c)} aria-pressed={category === c} className="finance-chip px-3 py-1.5 text-xs font-semibold transition-colors">{c}</button>
                                     ))}
                                 </div>
                             </div>
 
                             <div>
                                 <label className="text-[10px] font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1 block">Bild-URL (optional)</label>
-                                <input type="url" value={image} onChange={e => setImage(e.target.value)} placeholder="https://..." className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-app-amber" />
+                                <input type="url" value={image} onChange={e => setImage(e.target.value)} placeholder="https://..." className="w-full border border-app-border dark:border-app-darkBorder rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-app-amber" />
                             </div>
 
                             <div className="flex items-center justify-between">
@@ -3053,9 +3168,9 @@
 
                             <div className="flex gap-2">
                                 {editingId && (
-                                    <button onClick={resetForm} className="flex-1 py-3 rounded-2xl bg-gray-200 dark:bg-gray-800 font-bold text-sm text-app-textMuted transition-all">Abbrechen</button>
+                                    <button onClick={resetForm} className="finance-action flex-1 py-3 rounded-2xl bg-gray-200 dark:bg-gray-800 font-bold text-sm text-app-textMuted transition-all">Abbrechen</button>
                                 )}
-                                <button onClick={handleSave} disabled={!valid} className={`flex-1 py-3 rounded-2xl font-bold text-sm transition-all ${valid ? 'bg-app-amber text-white shadow-lg shadow-app-amber/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>
+                                <button onClick={handleSave} disabled={!valid} className={`finance-action flex-1 py-3 rounded-2xl font-bold text-sm transition-all ${valid ? 'bg-app-amber text-white shadow-lg shadow-app-amber/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>
                                     {editingId ? 'Speichern' : 'Hinzufügen'}
                                 </button>
                             </div>
@@ -3080,37 +3195,34 @@
             const canWithdraw = validAmt && amtNum <= savingsGoal.current;
             const handleSave = () => { if (!validGoal) return; updateSavingsGoal({ name: name.trim(), target: targetNum }); };
             return (
-                <Modal open={open} onClose={onClose}>
-                    <div className="p-6">
-                        <div className="flex items-start justify-between mb-5">
-                            <div><h3 className="text-xl font-bold">Sparziel</h3><p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">{fmt(savingsGoal.current)} € von {fmt(savingsGoal.target, 0)} €</p></div>
-                            <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
-                        </div>
+                <Modal open={open} onClose={onClose} financeTitle="Sparziel">
+                    <div className="finance-sheet-body">
+                        <FinanceSheetHeader title="Sparziel" description={<>{fmt(savingsGoal.current)} € von {fmt(savingsGoal.target, 0)} €</>} onClose={onClose} />
 
                         <div className="space-y-3 mb-5">
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Name</label>
-                                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Neues Handy" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-pink focus:ring-2 focus:ring-app-pink/20" />
+                                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Neues Handy" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-pink focus:ring-2 focus:ring-app-pink/20" />
                             </div>
                             <div>
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Zielbetrag (€)</label>
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-app-textMuted">€</span>
-                                    <input type="text" inputMode="decimal" value={target} onChange={e => setTarget(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-pink focus:ring-2 focus:ring-app-pink/20 tabular-nums" />
+                                    <input type="text" inputMode="decimal" value={target} onChange={e => setTarget(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-pink focus:ring-2 focus:ring-app-pink/20 tabular-nums" />
                                 </div>
                             </div>
-                            <button onClick={handleSave} disabled={!validGoal} className={`w-full py-3 rounded-2xl font-bold text-sm transition-all ${validGoal ? 'bg-app-pink text-white shadow-lg shadow-app-pink/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>Ziel speichern</button>
+                            <button onClick={handleSave} disabled={!validGoal} className={`finance-action w-full py-3 rounded-2xl font-bold text-sm transition-all ${validGoal ? 'bg-app-pink text-white shadow-lg shadow-app-pink/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>Ziel speichern</button>
                         </div>
 
                         <div className="border-t border-app-border dark:border-app-darkBorder pt-4">
                             <p className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted uppercase tracking-wider mb-3">Geld verschieben</p>
                             <div className="relative mb-3">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-app-textMuted">€</span>
-                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 tabular-nums" />
+                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 tabular-nums" />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                                <button onClick={() => { if (canDeposit && addToSavings(amtNum)) setAmount(''); }} disabled={!canDeposit} className={`py-3 rounded-2xl font-bold text-xs transition-all ${canDeposit ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>+ Einzahlen</button>
-                                <button onClick={() => { if (canWithdraw && withdrawFromSavings(amtNum)) setAmount(''); }} disabled={!canWithdraw} className={`py-3 rounded-2xl font-bold text-xs transition-all ${canWithdraw ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>− Entnehmen</button>
+                                <button onClick={() => { if (canDeposit && addToSavings(amtNum)) setAmount(''); }} disabled={!canDeposit} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canDeposit ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>+ Einzahlen</button>
+                                <button onClick={() => { if (canWithdraw && withdrawFromSavings(amtNum)) setAmount(''); }} disabled={!canWithdraw} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canWithdraw ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted'}`}>− Entnehmen</button>
                             </div>
                             <p className="text-[10px] text-app-textMuted dark:text-app-darkTextMuted mt-2 text-center tabular-nums">Guthaben: {fmt(balance)} € · Sparziel: {fmt(savingsGoal.current)} €</p>
                         </div>
@@ -3237,17 +3349,14 @@
             };
 
             return (
-                <Modal open={open} onClose={onClose}>
-                    <div className="p-6">
-                        <div className="flex items-start justify-between mb-5">
-                            <div><h3 className="text-xl font-bold">Wochenlimit anpassen</h3><p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Setze dein Limit für die Woche.</p></div>
-                            <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
-                        </div>
+                <Modal open={open} onClose={onClose} financeTitle="Wochenlimit anpassen">
+                    <div className="finance-sheet-body">
+                        <FinanceSheetHeader title="Wochenlimit anpassen" description="Setze dein Limit für die Woche." onClose={onClose} />
                         <div className="relative mb-5">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-app-textMuted">€</span>
-                            <input type="text" inputMode="decimal" autoFocus value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl pl-12 pr-4 py-5 text-3xl font-black text-center focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all tabular-nums" />
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
+                            <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all tabular-nums" />
                         </div>
-                        <button onClick={handleSave} className="w-full py-4 rounded-2xl bg-app-primary text-white font-bold text-sm shadow-lg shadow-app-primary/25">Limit speichern</button>
+                        <button onClick={handleSave} className="finance-action w-full py-4 rounded-2xl bg-app-primary text-white font-bold text-sm shadow-lg shadow-app-primary/25">Limit speichern</button>
                     </div>
                 </Modal>
             );
@@ -3271,19 +3380,16 @@
             };
 
             return (
-                <Modal open={open} onClose={onClose}>
-                    <div className="p-6">
-                        <div className="flex items-start justify-between mb-5">
-                            <div><h3 className="text-xl font-bold">Gaming-Limit anpassen</h3><p className="text-xs text-app-textMuted dark:text-app-darkTextMuted mt-0.5">Wähle Kategorie und Betrag.</p></div>
-                            <button onClick={onClose} className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-app-textMuted"><Icon name="x" size={18} /></button>
-                        </div>
+                <Modal open={open} onClose={onClose} financeTitle="Gaming-Limit anpassen">
+                    <div className="finance-sheet-body">
+                        <FinanceSheetHeader title="Gaming-Limit anpassen" description="Wähle Kategorie und Betrag." onClose={onClose} />
                         
                         <div className="space-y-4 mb-5">
                             <div>
                                 <label className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Kategorie</label>
                                 <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-1">
                                     {state.categories.map(c => (
-                                        <button key={c.id} type="button" onClick={() => setCategory(c.name)} className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1 ${category === c.name ? 'bg-app-primary text-white' : 'bg-gray-100 dark:bg-gray-800 text-app-textMuted dark:text-app-darkTextMuted'}`}>
+                                        <button key={c.id} type="button" onClick={() => setCategory(c.name)} aria-pressed={category === c.name} className="finance-chip px-3 py-2 text-xs font-semibold transition-colors flex items-center gap-1">
                                             <Icon name={c.icon} size={14}/>{c.name}
                                         </button>
                                     ))}
@@ -3292,13 +3398,13 @@
                             <div>
                                 <label className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Limit (€)</label>
                                 <div className="relative">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-app-textMuted">€</span>
-                                    <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full bg-gray-50 dark:bg-gray-900/60 border border-app-border dark:border-app-darkBorder rounded-2xl pl-12 pr-4 py-5 text-3xl font-black text-center focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all tabular-nums" />
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
+                                    <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/20 transition-all tabular-nums" />
                                 </div>
                             </div>
                         </div>
 
-                        <button onClick={handleSave} disabled={!category || !(parseFloat(amount) > 0)} className={`w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${category && parseFloat(amount) > 0 ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>Limit speichern</button>
+                        <button onClick={handleSave} disabled={!category || !(parseFloat(amount) > 0)} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${category && parseFloat(amount) > 0 ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-gray-200 dark:bg-gray-800 text-app-textMuted cursor-not-allowed'}`}>Limit speichern</button>
                     </div>
                 </Modal>
             );
