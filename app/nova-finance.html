@@ -3113,40 +3113,43 @@
             );
         }
 
+        const diagramPercent = (amount, base) => base > 0 ? amount / base * 100 : 0;
+        const diagramPercentFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+        const formatDiagramPercent = value => diagramPercentFormat.format(value) + '%';
+
         function GaugeChart({ value, max, isActive }) {
             const started = useChartAnim(isActive, 120);
-            const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
+            const pct = diagramPercent(value, max);
             const animatedPct = useAnimatedPercent({ value: started ? pct : 0, duration: 800 });
-            const R = 55, C = Math.PI * R;
             const color = pct > 80 ? '#EF4444' : pct > 50 ? '#F59E0B' : '#10B981';
             return (
                 <div className="relative w-full max-w-[260px] h-[130px]">
                     <svg viewBox="0 0 140 70" className="w-full h-full">
                         <path d="M 20 70 A 50 50 0 0 1 120 70" fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round" className="text-gray-200 dark:text-white/5" />
-                        <path d="M 20 70 A 50 50 0 0 1 120 70" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={started ? C - (pct / 100) * C : C} className="chart-gauge" />
+                        <path d="M 20 70 A 50 50 0 0 1 120 70" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round"
+                            pathLength="100" strokeDasharray="100 100" strokeDashoffset={started ? 100 - Math.min(pct, 100) : 100}
+                            opacity={started && pct > 0 ? 1 : 0} className="chart-gauge" />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
-                        <span className="text-4xl font-black text-app-text dark:text-white tabular-nums">{animatedPct.toFixed(0)}%</span>
-                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max, 0)} €</span>
+                        <span className="text-4xl font-black text-app-text dark:text-white tabular-nums">{formatDiagramPercent(animatedPct)}</span>
+                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max)} €</span>
                     </div>
                 </div>
             );
         }
 
-        function ComparisonChart({ income, expenses, isActive }) {
+        function ComparisonChart({ parts, isActive }) {
             const started = useChartAnim(isActive, 150);
-            const total = income + expenses;
-            const incomePct = total > 0 ? (income / total) * 100 : 0;
-            const expensePct = total > 0 ? (expenses / total) * 100 : 0;
             return (
                 <div className="w-full max-w-[280px] flex flex-col gap-4">
                     <div className="flex w-full h-6 rounded-full overflow-hidden bg-gray-200 dark:bg-white/5">
-                        <div className="h-full chart-segment" style={{ width: started ? `${incomePct}%` : '0%', backgroundColor: '#10B981' }} />
-                        <div className="h-full chart-segment" style={{ width: started ? `${expensePct}%` : '0%', backgroundColor: '#EF4444' }} />
+                        {parts.map(part => <div key={part.label} className="h-full chart-segment" aria-hidden="true"
+                            style={{ width: started ? part.percent + '%' : '0%', backgroundColor: part.color }} />)}
                     </div>
-                    <div className="flex justify-between text-xs font-bold text-app-textMuted dark:text-gray-400">
-                        <span>{Math.round(incomePct)}% Einnahmen</span>
-                        <span>{Math.round(expensePct)}% Ausgaben</span>
+                    <div className="grid grid-cols-3 gap-1 text-center text-xs font-bold text-app-textMuted dark:text-gray-400">
+                        {parts.map(part => <span key={part.label}>
+                            {formatDiagramPercent(part.percent)} <span className="block">{part.label}</span>
+                        </span>)}
                     </div>
                 </div>
             );
@@ -3258,7 +3261,9 @@
 
         function DiagramsPage({ chartIndex, setChartIndex }) {
             const { state } = useApp();
-            const [timeFilter, setTimeFilter] = useState('month');
+            const [selectedTimeFilter, setTimeFilter] = useState('month');
+            const budgetView = chartIndex === 2;
+            const timeFilter = budgetView && selectedTimeFilter === 'year' ? 'month' : selectedTimeFilter;
             const [showFilterMenu, setShowFilterMenu] = useState(false);
             const filterMenuVisible = useMotionPresence(showFilterMenu);
             const [expandedCat, setExpandedCat] = useState(null);
@@ -3287,26 +3292,28 @@
                 setActiveBar(null);
             }, [timeFilter, chartIndex]);
 
-            const filteredTxs = useMemo(() => {
+            const inPeriod = useMemo(() => {
                 const now = new Date();
-                return state.transactions.filter(t => {
-                    const d = new Date(t.date);
-                    if (timeFilter === 'week') {
-                        const day = now.getDay() || 7;
-                        const startOfWeek = new Date(now);
-                        startOfWeek.setDate(now.getDate() - day + 1);
-                        startOfWeek.setHours(0,0,0,0);
-                        return d >= startOfWeek;
-                    }
-                    if (timeFilter === 'month') {
-                        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-                    }
-                    if (timeFilter === 'year') {
-                        return d.getFullYear() === now.getFullYear();
-                    }
-                    return true;
-                });
-            }, [state.transactions, timeFilter]);
+                const year = now.getFullYear();
+                const month = now.getMonth();
+                let start = new Date(year, month, 1);
+                let end = new Date(year, month + 1, 1);
+                if (timeFilter === 'week') {
+                    start = new Date(year, month, now.getDate() - (now.getDay() || 7) + 1);
+                    end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+                } else if (timeFilter === 'year') {
+                    start = new Date(year, 0, 1);
+                    end = new Date(year + 1, 0, 1);
+                }
+                return date => {
+                    const time = Date.parse(date);
+                    return time >= +start && time < +end;
+                };
+            }, [timeFilter]);
+            const filteredTxs = useMemo(() => state.transactions.filter(t => inPeriod(t.date)), [state.transactions, inPeriod]);
+            const filteredPocket = useMemo(() => (state.pockets ?? []).reduce((total, pocket) =>
+                total + pocket.history.reduce((sum, entry) =>
+                    entry.kind === 'deposit' && inPeriod(entry.date) ? sum + entry.amount : sum, 0), 0), [state.pockets, inPeriod]);
 
             const filteredCategories = useMemo(() => {
                 const catTotals = {};
@@ -3321,6 +3328,17 @@
 
             const filteredIncome = filteredTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
             const filteredExpenses = filteredTxs.filter(t => t.type === 'expense' && !t.failed).reduce((s, t) => s + t.amount, 0);
+            const comparisonTotal = filteredIncome + filteredPocket + filteredExpenses;
+            const comparisonParts = [
+                { label: 'Einnahmen', description: 'Gesamte Einnahmen', amount: filteredIncome, sign: '+', icon: 'arrowDownLeft',
+                    color: '#10B981', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green', tone: 'text-app-green' },
+                { label: 'Pocket', description: 'Einzahlungen ins Pocket', amount: filteredPocket, sign: '−', icon: 'savings',
+                    color: '#F97316', badge: 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400', tone: 'text-orange-700 dark:text-orange-400' },
+                { label: 'Ausgaben', description: 'Gesamte Ausgaben', amount: filteredExpenses, sign: '−', icon: 'arrowUpRight',
+                    color: '#EF4444', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red', tone: 'text-app-red' },
+            ].map(part => ({ ...part, percent: diagramPercent(part.amount, comparisonTotal) }));
+            const budget = timeFilter === 'week' ? state.weeklyLimit.amount : state.budgetTotal;
+            const budgetRemaining = Math.max(0, budget - filteredExpenses);
             const totalCat = filteredCategories.reduce((s, c) => s + c.amount, 0);
 
             const searchResults = useMemo(() => {
@@ -3464,113 +3482,51 @@
                         );
                     });
                 }
-                if (chartIndex === 2) {
-                    return (
-                        <>
-                            <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '50ms' }}>
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-red/10 dark:bg-app-red/20 text-app-red">
-                                        <Icon name="arrowUpRight" size={24} />
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Genutzt</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Ausgaben in diesem Zeitraum</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(filteredExpenses)} €</p>
-                                </div>
+                const summaryRows = budgetView ? [
+                    { label: 'Genutzt', description: 'Ausgaben in diesem Zeitraum', amount: filteredExpenses,
+                        percent: diagramPercent(filteredExpenses, budget), icon: 'arrowUpRight', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red' },
+                    { label: 'Übrig', description: 'Verbleibendes Budget', amount: budgetRemaining,
+                        percent: diagramPercent(budgetRemaining, budget), icon: 'check', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green' },
+                    { label: timeFilter === 'week' ? 'Wochenbudget' : 'Monatsbudget', description: 'Gesetztes Limit', amount: budget,
+                        percent: diagramPercent(budget, budget), icon: 'target', badge: 'bg-app-selected text-app-accent' },
+                ] : comparisonParts;
+                return summaryRows.map((row, i) => (
+                    <div key={row.label} className="flex items-center justify-between gap-3 py-4 border-b border-gray-200 dark:border-white/5 last:border-0 anim-slide-up"
+                        style={{ '--enter-delay': (i + 1) * 50 + 'ms' }}>
+                        <div className="flex min-w-0 items-center gap-3">
+                            <div className={'w-12 h-12 shrink-0 rounded-full flex items-center justify-center ' + row.badge}>
+                                <Icon name={row.icon} size={24} />
                             </div>
-                            <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '100ms' }}>
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-green/10 dark:bg-app-green/20 text-app-green">
-                                        <Icon name="check" size={24} />
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Übrig</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Verbleibendes Budget</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(Math.max(0, state.budgetTotal - filteredExpenses))} €</p>
-                                </div>
+                            <div className="min-w-0">
+                                <p className="font-bold text-app-text dark:text-white text-base">{row.label}</p>
+                                <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">{row.description}</p>
                             </div>
-                            <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 last:border-0 anim-slide-up" style={{ '--enter-delay': '150ms' }}>
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-selected text-app-accent">
-                                        <Icon name="target" size={24} />
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Budget</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesetztes Limit</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(state.budgetTotal)} €</p>
-                                </div>
-                            </div>
-                        </>
-                    );
-                }
-                if (chartIndex === 0) {
-                    const total = filteredIncome + filteredExpenses;
-                    return (
-                        <>
-                            <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '50ms' }}>
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-green/10 dark:bg-app-green/20 text-app-green">
-                                        <Icon name="arrowDownLeft" size={24} />
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Einnahmen</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesamte Einnahmen</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-bold text-app-green text-base">+{fmt(filteredIncome)} €</p>
-                                    <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
-                                        {total > 0 ? Math.round((filteredIncome / total) * 100) : 0}%
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 last:border-0 anim-slide-up" style={{ '--enter-delay': '100ms' }}>
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-app-red/10 dark:bg-app-red/20 text-app-red">
-                                        <Icon name="arrowUpRight" size={24} />
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Ausgaben</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesamte Ausgaben</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-bold text-app-red text-base">-{fmt(filteredExpenses)} €</p>
-                                    <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
-                                        {total > 0 ? Math.round((filteredExpenses / total) * 100) : 0}%
-                                    </p>
-                                </div>
-                            </div>
-                        </>
-                    );
-                }
-                return null;
+                        </div>
+                        <div className="shrink-0 text-right tabular-nums">
+                            <p className={'font-bold text-base ' + (row.tone ?? 'text-app-text dark:text-white')}>{row.amount ? row.sign : ''}{fmt(row.amount)} €</p>
+                            <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">{formatDiagramPercent(row.percent)}</p>
+                        </div>
+                    </div>
+                ));
             };
 
             return (
                 <div className="h-full w-full flex flex-col overflow-hidden">
                     <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
-                        <div className="diagram-chart flex flex-col pt-[90px] pb-6 relative">
+                        <div className="diagram-chart flex flex-col pt-14 pb-6 relative">
+                            <h1 className="mb-4 px-5 text-center text-xl font-bold tracking-tight">Finanzen im Überblick</h1>
                             <div className="text-center mb-4 px-5">
                                 <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mb-1">
-                                    {chartIndex === 0 ? "Eingenommen" : "Ausgegeben"}
+                                    {chartIndex === 0 ? "Netto" : "Ausgegeben"}
                                 </p>
                                 <h2 className="text-5xl font-black text-app-text dark:text-white tracking-tight">
-                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
+                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome - filteredExpenses - filteredPocket} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
                                 </h2>
                             </div>
 
                             <div className="flex justify-center mb-6 relative z-50">
                                 <button
+                                    aria-expanded={showFilterMenu}
                                     onClick={() => setShowFilterMenu(!showFilterMenu)}
                                     className="flex items-center gap-2 bg-white dark:bg-app-field border border-app-border text-app-text dark:text-white px-5 py-2.5 rounded-full font-semibold text-sm transition-all shadow-sm"
                                 >
@@ -3586,7 +3542,7 @@
                                                 { id: 'week', label: 'Diese Woche' },
                                                 { id: 'month', label: 'Dieser Monat' },
                                                 { id: 'year', label: 'Dieses Jahr' }
-                                            ].map(opt => (
+                                            ].filter(opt => !budgetView || opt.id !== 'year').map(opt => (
                                                 <button
                                                     key={opt.id}
                                                     onClick={() => { setTimeFilter(opt.id); setShowFilterMenu(false); }}
@@ -3604,7 +3560,7 @@
                                 <div className="flex h-full motion-chart-slide" style={{ transform: `translateX(-${chartIndex * 100}%)` }}>
                                     
                                     <div className="w-full h-full shrink-0 flex flex-col items-center justify-center px-5">
-                                        <ComparisonChart income={filteredIncome} expenses={filteredExpenses} isActive={chartIndex === 0} />
+                                        <ComparisonChart parts={comparisonParts} isActive={chartIndex === 0} />
                                     </div>
 
                                     <div className="w-full h-full shrink-0 flex items-center justify-center px-5">
@@ -3614,7 +3570,7 @@
                                     </div>
 
                                     <div className="w-full h-full shrink-0 flex items-center justify-center px-5">
-                                        <GaugeChart value={filteredExpenses} max={state.budgetTotal} isActive={chartIndex === 2} />
+                                        <GaugeChart value={filteredExpenses} max={budget} isActive={budgetView} />
                                     </div>
 
                                     <div className="w-full h-full shrink-0 flex flex-col items-center justify-center px-2">
@@ -3625,8 +3581,9 @@
                             </div>
 
                             <div className="flex justify-center gap-2 mb-6 shrink-0">
-                                {[0, 1, 2, 3].map(i => (
-                                    <button key={i} onClick={() => setChartIndex(i)} className={`h-1.5 rounded-full transition-all duration-300 ${chartIndex === i ? 'w-4 bg-app-text dark:bg-white' : 'w-1.5 bg-gray-300 dark:bg-white/20 hover:bg-gray-400 dark:hover:bg-white/40'}`} />
+                                {['Finanzübersicht', 'Ausgaben nach Kategorie', 'Budgetansicht', 'Ausgabenverlauf'].map((label, i) => (
+                                    <button key={label} type="button" aria-label={label} aria-pressed={chartIndex === i} onClick={() => setChartIndex(i)}
+                                        className={ `h-1.5 rounded-full transition-all duration-300 ${chartIndex === i ? 'w-4 bg-app-text dark:bg-white' : 'w-1.5 bg-gray-300 dark:bg-white/20 hover:bg-gray-400 dark:hover:bg-white/40'}` } />
                                 ))}
                             </div>
 
