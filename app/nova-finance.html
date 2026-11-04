@@ -3,27 +3,64 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#0A0A2E">
+    <meta name="theme-color" content="#0A0A0B">
     <title>Nova · Finance</title>
+    <style>
+        html { background: #e5e7eb; color-scheme: light; }
+        html.dark { background: #000; color-scheme: dark; }
+    </style>
+    <script>
+        const APPEARANCE_KEY = 'nova_appearance_v1';
+        const STORAGE_KEY = 'nova_v23_testdata';
+
+        function readAppearanceRecord() {
+            const saved = JSON.parse(localStorage.getItem(APPEARANCE_KEY));
+            return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+        }
+
+        function storeColorMode(saved, dark) {
+            localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ ...saved, dark }));
+        }
+
+        function readInitialDark() {
+            try {
+                const { dark } = readAppearanceRecord();
+                if (typeof dark === 'boolean') return dark;
+            } catch {}
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY))?.darkMode !== false;
+            } catch {
+                return true;
+            }
+        }
+
+        const initialDark = readInitialDark();
+        function applyColorMode(dark) {
+            document.documentElement.classList.toggle('dark', dark);
+            document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0a0b' : '#f5f5f7';
+        }
+        applyColorMode(initialDark);
+    </script>
 
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%230A0A2E'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%238B5CF6'/%3E%3Cstop offset='100%25' stop-color='%233B82F6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M 60 140 L 60 75 Q 60 55 80 55 L 105 55 L 140 140 L 140 75 Q 140 55 120 55 L 95 55 L 60 140 Z' fill='url(%23g)'/%3E%3Cellipse cx='100' cy='105' rx='68' ry='13' fill='none' stroke='url(%23g)' stroke-width='6' transform='rotate(-15 100 105)'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        const palette = role => `color-mix(in srgb, var(--nova-${role}) calc(100% * <alpha-value>), transparent)`;
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
                         app: {
-                            bg: 'hsl(var(--nova-bg) / <alpha-value>)', darkBg: 'hsl(var(--nova-bg) / <alpha-value>)',
-                            card: 'hsl(var(--nova-card) / <alpha-value>)', darkCard: 'hsl(var(--nova-card) / <alpha-value>)',
-                            field: 'hsl(var(--nova-field) / <alpha-value>)',
-                            border: 'hsl(var(--nova-line) / <alpha-value>)', darkBorder: 'hsl(var(--nova-line) / <alpha-value>)',
-                            primary: 'hsl(var(--nova-primary) / <alpha-value>)', accent: 'hsl(var(--nova-accent) / <alpha-value>)',
-                            selected: 'hsl(var(--nova-selected) / <alpha-value>)',
-                            text: 'hsl(var(--nova-text) / <alpha-value>)', darkText: 'hsl(var(--nova-text) / <alpha-value>)',
-                            textMuted: 'hsl(var(--nova-muted) / <alpha-value>)', darkTextMuted: 'hsl(var(--nova-muted) / <alpha-value>)',
+                            bg: palette('bg'), darkBg: palette('bg'),
+                            card: palette('card'), darkCard: palette('card'),
+                            field: palette('field'),
+                            border: palette('line'), darkBorder: palette('line'),
+                            primary: palette('primary'), accent: palette('accent'),
+                            selected: palette('selected'),
+                            text: palette('text'), darkText: palette('text'),
+                            textMuted: palette('muted'), darkTextMuted: palette('muted'),
                             green: '#10B981', red: '#EF4444', pink: '#EC4899', purple: '#8B5CF6', amber: '#F59E0B'
                         }
                     },
@@ -40,16 +77,25 @@
         html, body { overscroll-behavior: none; }
         .gpu { transform: translateZ(0); backface-visibility: hidden; }
 
+        @property --nova-light {
+            syntax: "<percentage>";
+            inherits: true;
+            initial-value: 0%;
+        }
         :root {
-            --nova-bg: 240 4.762% 4.118%;
-            --nova-card: 240 4.762% 8.235%;
-            --nova-field: 216 16% 19%;
-            --nova-line: 216 14% 28%;
-            --nova-primary: 216 72% 39%;
-            --nova-accent: 216 72% 76%;
-            --nova-selected: 216 34% 23%;
-            --nova-text: 216 12% 96%;
-            --nova-muted: 216 12% 72%;
+            --nova-light: 100%;
+            --nova-bg: color-mix(in srgb, #0a0a0b, #f5f5f7 var(--nova-light));
+            --nova-card: color-mix(in srgb, #141416, #fff var(--nova-light));
+            --nova-field: color-mix(in srgb, #1e1f26, #f6f7f9 var(--nova-light));
+            --nova-line: color-mix(in srgb, #272729, #e5e7eb var(--nova-light));
+            --nova-primary: #2563eb;
+            --nova-accent: color-mix(in srgb, #6ba9fa, #1f58a8 var(--nova-light));
+            --nova-selected: color-mix(in srgb, #202e4b, #ebf3ff var(--nova-light));
+            --nova-text: color-mix(in srgb, #fafafa, #0a0a0b var(--nova-light));
+            --nova-muted: color-mix(in srgb, #a1a6b0, #68707e var(--nova-light));
+            --nova-settings-bg: color-mix(in srgb, #000, #f5f5f7 var(--nova-light));
+            --nova-surround: color-mix(in srgb, #000, #e5e7eb var(--nova-light));
+            --nova-frame: color-mix(in srgb, #1f2937, #111827 var(--nova-light));
             --motion-quick: 180ms;
             --motion-standard: 280ms;
             --motion-spatial: 360ms;
@@ -57,20 +103,29 @@
             --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
             --motion-exit: cubic-bezier(0.32, 0, 0.67, 1);
         }
-        .nova-wallpaper { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-        .nova-wallpaper img { width: 100%; height: 100%; object-fit: cover; }
-        .nova-wallpaper[data-blur="true"] img { filter: blur(16px); transform: scale(1.15); }
-        .nova-wallpaper-active :is(.home-header, .home-balance, .home-actions, .home-section-title) {
-            background: hsl(var(--nova-card) / 94%);
-            border: 1px solid hsl(var(--nova-line) / 75%);
-            border-radius: 20px;
+        :root.dark { --nova-light: 0%; }
+        :root { background: var(--nova-surround); }
+        @media (prefers-reduced-motion: no-preference) {
+            :root[data-color-motion] { transition: --nova-light 320ms cubic-bezier(0.25, 0.6, 0.35, 1); }
         }
-        .nova-wallpaper-active :is(.home-header, .home-balance, .home-actions) { padding: 12px; }
-        .nova-wallpaper-active .home-section-title { padding: 8px 12px; }
-        .nova-wallpaper-active .diagram-chart { background: hsl(var(--nova-card) / 94%); margin: 12px; border: 1px solid hsl(var(--nova-line) / 75%); border-radius: 24px; }
-        .nova-wallpaper-active :is(.home-header, .home-balance, .home-actions, .home-section-title, nav) { backdrop-filter: blur(10px); }
-        .appearance-panel :is(button, input):focus-visible { outline: 2px solid hsl(var(--nova-accent)); outline-offset: 2px; }
-        #root :is(input, textarea)::placeholder { color: hsl(var(--nova-muted)); opacity: 1; }
+        .appearance-panel :is(button, input):focus-visible { outline: 2px solid var(--nova-accent); outline-offset: 2px; }
+        .appearance-mode::before {
+            content: '';
+            position: absolute;
+            inset: 4px auto 4px 4px;
+            width: calc(50% - 4px);
+            border: 1px solid color-mix(in srgb, var(--nova-accent) 45%, transparent);
+            border-radius: 12px;
+            background: var(--nova-selected);
+            pointer-events: none;
+            transform: translateX(0);
+            transition: transform 300ms var(--motion-ease);
+        }
+        .appearance-mode[data-dark="true"]::before { transform: translateX(100%); }
+        @media (prefers-reduced-motion: reduce) {
+            .appearance-mode::before { transition: none; }
+        }
+        #root :is(input, textarea)::placeholder { color: var(--nova-muted); opacity: 1; }
         .pages-slider { display: flex; transition: transform var(--motion-spatial) var(--motion-ease); }
         .pages-slider > .page { flex: 0 0 100%; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; }
 
@@ -106,7 +161,13 @@
         }
         .search-morph[data-open="true"] .search-content { opacity: 1; transform: translateX(0); }
         .motion-chart-slide { transition: transform var(--motion-spatial) var(--motion-ease); }
-        .motion-intro { position: absolute; inset: 0; z-index: 200; overflow: hidden; }
+        .motion-intro {
+            --intro-portrait-size: min(164px, 46vw, 42dvh);
+            position: absolute;
+            inset: 0;
+            z-index: 200;
+            overflow: hidden;
+        }
         .intro-backdrop { background: #0a0a0b; }
         .intro-wordmark {
             position: absolute;
@@ -119,20 +180,50 @@
             opacity: 0;
         }
         .intro-wordmark svg { width: min(140px, 36vw, 32dvh); height: auto; }
+        .intro-monogram path {
+            fill-opacity: 0;
+            stroke: currentColor;
+            stroke-width: 1.4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+        }
         .intro-wordmark span {
             font-size: clamp(22px, 6vw, 28px);
             font-weight: 700;
             letter-spacing: 0.1em;
             line-height: 1.15;
             opacity: 0;
+            transform: translateX(8px);
         }
-        .intro-loader, .intro-avatar { position: absolute; top: 50%; left: 50%; opacity: 0; }
-        .intro-loader {
-            width: min(176px, calc(43vw + 20px), calc(42dvh + 20px));
+        .intro-portrait, .intro-avatar { position: absolute; top: 50%; left: 50%; }
+        .intro-portrait {
+            width: var(--intro-portrait-size);
             transform: translate(-50%, -50%);
-            color: #fff;
         }
-        .intro-loader svg { width: 100%; height: auto; display: block; }
+        .intro-avatar, .intro-photo, .intro-greeting { opacity: 0; }
+        .intro-photo { position: absolute; inset: 2px; }
+        .intro-loader-progress { stroke-dasharray: 100; stroke-dashoffset: 100; }
+        .intro-greeting {
+            position: absolute;
+            inset-inline: 0;
+            top: calc(50% + var(--intro-portrait-size) / 2 + 16px);
+            width: min(calc(100% - 40px), 320px);
+            margin-inline: auto;
+            color: #fff;
+            text-align: center;
+            font-size: clamp(15px, 4.4vw, 19px);
+            font-weight: 600;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+        .intro-greeting span { visibility: hidden; }
+        @media (prefers-reduced-motion: reduce) {
+            .intro-monogram path { fill-opacity: 1; stroke: none; }
+            .intro-greeting { top: 50%; transform: translateY(-50%); }
+            .intro-greeting span { visibility: visible; }
+        }
         .intro-app [data-intro-target] { opacity: 0; }
 
         .motion-presence {
@@ -150,16 +241,15 @@
         }
         .motion-sheet { --motion-offset: translateY(32px); }
         .motion-screen { --motion-offset: scale(0.96); }
-        .motion-settings { transition-property: opacity, transform, background-color; }
         .motion-dropdown { --motion-offset: translateY(-6px) scale(0.98); transform-origin: top; }
         .finance-sheet-backdrop { background: rgb(0 0 0 / 44%); backdrop-filter: blur(4px); }
         .finance-sheet {
             --sheet-inset: max(12px, env(safe-area-inset-bottom));
             --sheet-padding: clamp(16px, 5vw, 24px);
-            --sheet-field: hsl(var(--nova-field));
-            --sheet-line: hsl(var(--nova-line));
-            --sheet-selected: hsl(var(--nova-selected));
-            --sheet-selection-text: hsl(var(--nova-accent));
+            --sheet-field: var(--nova-field);
+            --sheet-line: var(--nova-line);
+            --sheet-selected: var(--nova-selected);
+            --sheet-selection-text: var(--nova-accent);
             width: min(calc(100% - 24px), 480px);
             max-height: calc(var(--sheet-viewport, 100dvh) - clamp(32px, var(--sheet-headroom, 17dvh), 132px) - var(--sheet-inset));
             margin-bottom: calc(var(--sheet-inset) + var(--sheet-keyboard-inset, 0px));
@@ -222,7 +312,7 @@
             padding-block: 10px;
             box-shadow: none;
         }
-        .finance-sheet .finance-action.bg-app-primary { background: hsl(var(--nova-primary)); }
+        .finance-sheet .finance-action.bg-app-primary { background: var(--nova-primary); }
         .finance-sheet .finance-action.bg-app-green { background: #146b50; }
         .finance-sheet .finance-action.bg-app-red { background: #ac3343; }
         .finance-sheet .finance-action.bg-app-pink { background: #a22d64; }
@@ -328,8 +418,8 @@
     <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
 </head>
-<body class="bg-gray-200 dark:bg-black flex justify-center items-center min-h-screen">
-    <div id="root" class="w-full max-w-[430px] h-[100dvh] max-h-[900px] bg-app-bg dark:bg-app-darkBg sm:rounded-[44px] shadow-2xl overflow-hidden relative sm:border-[10px] sm:border-gray-900 dark:sm:border-gray-800 font-sans text-app-text dark:text-app-darkText"></div>
+<body class="bg-[var(--nova-surround)] flex justify-center items-center min-h-screen">
+    <div id="root" class="w-full max-w-[430px] h-[100dvh] max-h-[900px] bg-app-bg dark:bg-app-darkBg sm:rounded-[44px] shadow-2xl overflow-hidden relative sm:border-[10px] sm:border-[var(--nova-frame)] font-sans text-app-text dark:text-app-darkText"></div>
 
     <script type="text/babel" data-presets="react">
         const { useState, useEffect, useLayoutEffect, useRef, useContext, createContext, useCallback, useMemo } = React;
@@ -390,12 +480,54 @@
             );
         }
 
-        function MotionIntro({ ready, profilePic, targetRef, onFinish }) {
+        const INTRO_GREETINGS = [
+            'Willkommen zurück, {name}!',
+            'Schön, dass du da bist, {name}.',
+            'Hey {name}, schön dich zu sehen!',
+            'Guten Start, {name}!',
+            'Da bist du ja, {name}!',
+            'Bereit für heute, {name}?',
+            'Alles im Blick, {name}?',
+            'Schön, dich wiederzusehen, {name}.',
+            'Auf geht’s, {name}!',
+            'Willkommen bei Nova, {name}.',
+            'Ein neuer Tag, {name}.',
+            'Gut, dass du da bist, {name}.',
+            'Dein Überblick wartet, {name}.',
+            'Hallo {name}, willkommen zurück!',
+            'Alles bereit, {name}?',
+            'Zeit für deinen Überblick, {name}.',
+            'Schön, dass du wieder hier bist, {name}.',
+            'Hey {name}, willkommen!',
+            'Bereit für den nächsten Schritt, {name}?',
+            'Los geht’s, {name}.',
+            'Deine Finanzen. Dein Überblick, {name}.',
+            'Ein guter Moment, {name}.',
+            'Hallo zurück, {name}!',
+            'Startklar, {name}?',
+            'Gut, dich zu sehen, {name}.',
+            'Weiter geht’s, {name}.',
+            'Dein Tag. Dein Tempo, {name}.',
+            'Willkommen in deinem Bereich, {name}.',
+            'Mach’s dir bequem, {name}.',
+            'Schön, dass du zurück bist, {name}.',
+        ];
+
+        function MotionIntro({ ready, profilePic, userName, targetRef, onFinish }) {
             const frameRef = useRef(null);
             const backdropRef = useRef(null);
             const wordmarkRef = useRef(null);
-            const loaderRef = useRef(null);
+            const portraitRef = useRef(null);
+            const greetingRef = useRef(null);
             const avatarRef = useRef(null);
+            const [greeting] = useState(() => INTRO_GREETINGS[Math.floor(Math.random() * INTRO_GREETINGS.length)]);
+            const name = typeof userName === 'string' ? userName.trim() : '';
+            const greetingText = name && name !== INITIAL.userName
+                ? greeting.replace('{name}', () => name)
+                : greeting.replace(/,? \{name\}/, '');
+            const greetingLetters = useMemo(() => Intl.Segmenter
+                ? Array.from(new Intl.Segmenter('de').segment(greetingText), ({ segment }) => segment)
+                : Array.from(greetingText), [greetingText]);
 
             useEffect(() => {
                 if (!ready) return;
@@ -429,37 +561,38 @@
                 const start = async () => {
                     const reduced = motionPreference.matches;
                     const wordmark = wordmarkRef.current;
-                    const loader = loaderRef.current;
-                    const image = avatar.querySelector('img');
-                    let decoded = false;
-                    if (!reduced) image.decode().then(() => { decoded = true; }, () => {});
+                    const greetingElement = greetingRef.current;
 
-                    animate(wordmark, fadeIn, reduced ? 120 : 320);
-                    await animate(wordmark.querySelector('span'), fadeIn, reduced ? 120 : 320, {
-                        delay: reduced ? 0 : 140,
-                    }).finished;
+                    animate(wordmark, fadeIn, reduced ? 120 : 180);
+                    const lettering = animate(wordmark.querySelector('span'), fadeIn, reduced ? 120 : 280, {
+                        delay: reduced ? 0 : 520,
+                    });
+                    const drawings = reduced ? [] : Array.from(wordmark.querySelectorAll('.intro-monogram path'), (path, index) =>
+                        animate(path, [
+                            { strokeDashoffset: 100, fillOpacity: 0, strokeOpacity: 1 },
+                            { strokeDashoffset: 0, fillOpacity: 0, strokeOpacity: 1, offset: 0.76 },
+                            { strokeDashoffset: 0, fillOpacity: 1, strokeOpacity: 0 },
+                        ], 680, { delay: index * 110, easing: 'ease-in-out' })
+                    );
+                    await Promise.all([lettering, ...drawings].map(animation => animation.finished));
                     if (cancelled) return;
-                    await delay(reduced ? 120 : 1000);
+                    await delay(reduced ? 120 : 900);
                     if (cancelled) return;
                     const wordExit = animate(wordmark, fadeOut, reduced ? 140 : 360);
-                    if (reduced) animate(backdropRef.current, fadeOut, 140);
                     await wordExit.finished;
                     if (cancelled) return;
                     if (reduced) {
+                        await animate(greetingElement, fadeIn, 100).finished;
+                        if (cancelled) return;
+                        await delay(650);
+                        if (cancelled) return;
+                        animate(backdropRef.current, fadeOut, 140);
+                        await animate(greetingElement, fadeOut, 140).finished;
+                        if (cancelled) return;
                         onFinish();
                         return;
                     }
 
-                    animate(loader, fadeIn, 200);
-                    await animate(loader.querySelector('svg'), [
-                        { transform: 'rotate(0deg)' }, { transform: 'rotate(1080deg)' },
-                    ], 3000, { easing: 'linear' }).finished;
-                    if (cancelled) return;
-
-                    if (!decoded || !image.naturalWidth) {
-                        image.src = DEFAULT_AVATAR;
-                        target.querySelector('img').src = DEFAULT_AVATAR;
-                    }
                     const targetRect = target.getBoundingClientRect();
                     if (!targetRect.width || !targetRect.height) {
                         onFinish();
@@ -467,15 +600,40 @@
                     }
                     avatar.style.width = `${targetRect.width}px`;
                     avatar.style.height = `${targetRect.height}px`;
-                    const scale = (loader.getBoundingClientRect().width - 20) / targetRect.width;
+                    const scale = portraitRef.current.getBoundingClientRect().width / targetRect.width;
                     const centered = 'translate(-50%, -50%) translate(0px, 0px)';
                     const from = `${centered} scale(${scale})`;
-                    animate(loader, fadeOut, 230);
-                    await animate(avatar, [
-                        { transform: `${centered} scale(${scale * 0.88})`, opacity: 0 },
-                        { transform: `${centered} scale(${scale * 1.025})`, opacity: 1, offset: 0.68 },
-                        { transform: from, opacity: 1 },
-                    ], 380).finished;
+                    avatar.style.transform = from;
+                    avatar.style.opacity = '1';
+                    await animate(avatar.querySelector('.intro-loader-progress'), [
+                        { strokeDashoffset: 100 }, { strokeDashoffset: 0 },
+                    ], 1000, { easing: 'cubic-bezier(0.37, 0.12, 0.42, 1)' }).finished;
+                    if (cancelled) return;
+
+                    const photoPop = animate(avatar.querySelector('.intro-photo'), [
+                        { transform: 'scale(0.9)', opacity: 0 },
+                        { transform: 'scale(1.012)', opacity: 1, offset: 0.68 },
+                        { transform: 'scale(1)', opacity: 1 },
+                    ], 380);
+                    greetingElement.style.opacity = '1';
+                    const letters = Array.from(greetingElement.children);
+                    const steps = Math.max(1, letters.length - 1);
+                    const typingDuration = Math.min(1000, steps * 24);
+                    const typingStart = performance.now();
+                    for (const [index, letter] of letters.entries()) {
+                        if (index > 0) {
+                            const nextLetterAt = typingStart + index * typingDuration / steps;
+                            const wait = nextLetterAt - performance.now();
+                            if (wait > 0) await delay(wait);
+                        }
+                        if (cancelled) return;
+                        letter.style.visibility = 'visible';
+                    }
+                    await photoPop.finished;
+                    if (cancelled) return;
+                    await delay(420);
+                    if (cancelled) return;
+                    await animate(greetingElement, fadeOut, 220).finished;
                     if (cancelled) return;
 
                     const frameRect = frame.getBoundingClientRect();
@@ -507,20 +665,30 @@
                 <div ref={frameRef} className="motion-intro" aria-hidden="true">
                     <div ref={backdropRef} className="intro-backdrop absolute inset-0" />
                     <div ref={wordmarkRef} className="intro-wordmark">
-                        <svg viewBox="0 0 112 120" fill="currentColor" aria-hidden="true">
-                            <path d="M0 0h20l46 56-23 4-19-23v83H0zM112 0v120H92L46 64l23-4 19 23V0z" />
+                        <svg className="intro-monogram" viewBox="-1 -1 114 122" fill="currentColor" aria-hidden="true">
+                            <path pathLength="100" d="M0 120V0h20l46 56-23 4-19-23v83z" />
+                            <path pathLength="100" d="M46 64l23-4 19 23V0h24v120H92z" />
                         </svg>
                         <span>ova finance</span>
                     </div>
-                    <div ref={loaderRef} className="intro-loader">
-                        <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.4">
-                            <circle cx="50" cy="50" r="48" opacity="0.18" />
-                            <circle cx="50" cy="50" r="48" pathLength="100" strokeDasharray="24 76" strokeLinecap="round" />
+                    <div ref={portraitRef} className="intro-portrait" />
+                    <div ref={avatarRef} className="intro-avatar w-10 h-10">
+                        <div className="intro-photo">
+                            {ready && <HomeAvatar profilePic={profilePic} decorative />}
+                        </div>
+                        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" fill="none">
+                            <defs>
+                                <linearGradient id="intro-avatar-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stopColor="#8B5CF6" />
+                                    <stop offset="100%" stopColor="#EC4899" />
+                                </linearGradient>
+                            </defs>
+                            <circle className="intro-loader-progress" cx="50" cy="50" r="47.5" pathLength="100" stroke="url(#intro-avatar-ring)" strokeWidth="5" strokeLinecap="round" />
                         </svg>
                     </div>
-                    <div ref={avatarRef} className="intro-avatar w-10 h-10 rounded-full bg-gradient-to-br from-app-purple to-app-pink p-[2px]">
-                        {ready && <HomeAvatar profilePic={profilePic} decorative />}
-                    </div>
+                    <p ref={greetingRef} className="intro-greeting">
+                        {ready && greetingLetters.map((letter, index) => <span key={index}>{letter}</span>)}
+                    </p>
                 </div>
             );
         }
@@ -532,101 +700,9 @@
             del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch {} },
         };
 
-        const STORAGE_KEY = 'nova_v23_testdata'; 
+
         const GRACE_PERIOD_MS = 5 * 60 * 60 * 1000;
         const DEFAULT_AVATAR = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#e2e8f0"/><circle cx="40" cy="31" r="12" fill="#475569"/><path d="M17 70a23 23 0 0 1 46 0" fill="#475569"/></svg>');
-
-        // Appearance is independent of the finance snapshot and its backups.
-        const APPEARANCE_KEY = 'nova_appearance_v1';
-        const THEMES = [
-            { id: 'blue', name: 'Blau', hue: 216, saturation: 72 },
-            { id: 'violet', name: 'Violett', hue: 262, saturation: 58 },
-            { id: 'green', name: 'Grün', hue: 158, saturation: 62 },
-            { id: 'rose', name: 'Rosé', hue: 343, saturation: 58 },
-            { id: 'amber', name: 'Bernstein', hue: 30, saturation: 76 },
-            { id: 'slate', name: 'Schiefer', hue: 215, saturation: 19 },
-        ];
-        const BACKGROUNDS = [
-            { id: 'white', name: 'Weiß', dark: '0 0% 100%', light: '0 0% 100%' },
-            { id: 'black', name: 'Schwarz', dark: '0 0% 0%', light: '0 0% 0%' },
-            { id: 'blue', name: 'Blau', dark: '204 80% 16%', light: '204 57% 91%' },
-            { id: 'green', name: 'Grün', dark: '164 86% 16%', light: '154 39% 91%' },
-            { id: 'violet', name: 'Violett', dark: '261 43% 18%', light: '258 48% 93%' },
-            { id: 'rose', name: 'Rosé', dark: '348 50% 16%', light: '343 62% 93%' },
-            { id: 'amber', name: 'Bernstein', dark: '31 55% 17%', light: '40 70% 91%' },
-            { id: 'slate', name: 'Schiefer', dark: '215 31% 15%', light: '215 23% 90%' },
-        ];
-        const LEGACY_BACKGROUNDS = { '#0F172A': 'slate', '#000000': 'slate', '#064E3B': 'green', '#450A0A': 'rose', '#082F49': 'blue' };
-        const WALLPAPER_LIMIT = 450000;
-
-        function readAppearance() {
-            let saved;
-            try { saved = JSON.parse(localStorage.getItem(APPEARANCE_KEY)); } catch {}
-            const wallpaper = typeof saved?.wallpaper === 'string' && saved.wallpaper.length <= WALLPAPER_LIMIT
-                && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(saved.wallpaper) ? saved.wallpaper : null;
-            const selectedBackground = ['standard', 'color', 'image'].includes(saved?.background)
-                ? saved.background : wallpaper ? 'image' : null;
-            return {
-                theme: THEMES.some(theme => theme.id === saved?.theme) ? saved.theme : null,
-                dark: typeof saved?.dark === 'boolean' ? saved.dark : null,
-                blur: saved?.blur === true,
-                wallpaper,
-                background: selectedBackground === 'image' && !wallpaper ? 'standard' : selectedBackground,
-                color: BACKGROUNDS.some(color => color.id === saved?.color) ? saved.color : 'blue',
-            };
-        }
-
-        function applyAppearance(themeId, dark, background, color) {
-            const { hue, saturation } = THEMES.find(theme => theme.id === themeId) || THEMES[0];
-            const roles = {
-                primary: [saturation, dark ? 31 : 29], accent: [saturation, dark ? 76 : 28],
-            };
-            const root = document.documentElement;
-            root.classList.toggle('dark', dark);
-            root.style.colorScheme = dark ? 'dark' : 'light';
-            root.style.setProperty('--nova-bg', background === 'color'
-                ? (BACKGROUNDS.find(option => option.id === color) || BACKGROUNDS[0])[dark ? 'dark' : 'light']
-                : dark ? '240 4.762% 4.118%' : '240 11.111% 96.471%');
-            root.style.setProperty('--nova-card', dark ? '240 4.762% 8.235%' : '0 0% 100%');
-            root.style.setProperty('--nova-field', dark ? '225 11.764% 13.333%' : '220 20% 97.059%');
-            root.style.setProperty('--nova-line', dark ? '240 3.704% 15.882%' : '220 13.043% 90.98%');
-            root.style.setProperty('--nova-text', dark ? '0 0% 98.039%' : '240 4.762% 4.118%');
-            root.style.setProperty('--nova-muted', dark ? '218 11.4% 64.9%' : '220 9% 46.1%');
-            root.style.setProperty('--nova-selected', dark ? '213 40% 21%' : '214 100% 96%');
-            if (themeId === 'blue') {
-                root.style.setProperty('--nova-primary', '213 94% 60%');
-                root.style.setProperty('--nova-accent', dark ? '213 94% 70%' : '214 69% 39%');
-            } else {
-                Object.entries(roles).forEach(([role, [sat, light]]) => {
-                    root.style.setProperty(`--nova-${role}`, `${hue} ${sat}% ${light}%`);
-                });
-            }
-        }
-
-        async function prepareWallpaper(file) {
-            if (!file.type.startsWith('image/') || file.size > 15 * 1024 * 1024) throw new Error('Dateiformat oder Größe');
-            const url = URL.createObjectURL(file);
-            try {
-                const image = new Image();
-                image.src = url;
-                await image.decode();
-                const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-                const ctx = canvas.getContext('2d', { alpha: false });
-                ctx.fillStyle = '#f5f5f7';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-                for (const quality of [0.83, 0.7, 0.55, 0.4]) {
-                    const encoded = canvas.toDataURL('image/jpeg', quality);
-                    if (encoded.startsWith('data:image/jpeg;base64,') && encoded.length <= WALLPAPER_LIMIT) return encoded;
-                }
-                throw new Error('Bild zu groß');
-            } finally {
-                URL.revokeObjectURL(url);
-            }
-        }
 
         const CAT_ICONS = ['utensils', 'gamepad', 'ticket', 'shoppingBag', 'school', 'savings', 'target', 'flame', 'trophy', 'star', 'calendar', 'check'];
         const CAT_COLORS = ['#EC4899', '#8B5CF6', '#F59E0B', '#10B981', '#F97316', '#3B82F6', '#EF4444', '#06B6D4'];
@@ -777,14 +853,8 @@
 
         function AppProvider({ children }) {
             const [state, setState] = useState({ ...INITIAL, darkMode: true, ready: false });
-            const [appearance, setAppearance] = useState(readAppearance);
-            const appearanceRef = useRef(appearance);
-            const legacyColor = Object.hasOwn(LEGACY_BACKGROUNDS, state.bgColor) ? LEGACY_BACKGROUNDS[state.bgColor] : null;
-            const background = appearance.background ?? (legacyColor ? 'color' : 'standard');
-            const color = appearance.background == null && legacyColor ? legacyColor : appearance.color;
-            const themeId = appearance.theme ?? 'blue';
-            const dark = appearance.dark ?? (state.darkMode !== false);
-            useLayoutEffect(() => { applyAppearance(themeId, dark, background, color); }, [themeId, dark, background, color]);
+            const [dark, setDark] = useState(initialDark);
+            useLayoutEffect(() => { applyColorMode(dark); }, [dark]);
             const [loadError, setLoadError] = useState(null);
             const persistenceAllowed = useRef(false);
             const [toast, setToast] = useState(null);
@@ -823,6 +893,13 @@
                             const parsed = JSON.parse(raw);
                             if (!isValidData(parsed)) throw new Error('Invalid stored data');
                             data = parsed;
+                            // Preserve a legacy mode before the finance save omits darkMode.
+                            if (typeof data.darkMode === 'boolean') {
+                                try {
+                                    const saved = readAppearanceRecord();
+                                    if (typeof saved.dark !== 'boolean') storeColorMode(saved, data.darkMode);
+                                } catch {}
+                            }
                         }
                         if (Array.isArray(data.wishlist)) {
                             data.wishlist = data.wishlist.map(w => ({
@@ -1193,17 +1270,15 @@
                 showToast('Profilbild aktualisiert', 'success');
             }, [showToast, addNotification]);
 
-            const updateAppearance = useCallback(patch => {
-                const next = { ...appearanceRef.current, ...patch };
+            const updateColorMode = useCallback(nextDark => {
                 try {
-                    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
+                    storeColorMode(readAppearanceRecord(), nextDark);
                 } catch {
                     showToast('Darstellung konnte nicht gespeichert werden.', 'error');
-                    return false;
+                    return;
                 }
-                appearanceRef.current = next;
-                setAppearance(next);
-                return true;
+                document.documentElement.dataset.colorMotion = '';
+                setDark(nextDark);
             }, [showToast]);
 
             const downloadBackup = useCallback(() => {
@@ -1223,10 +1298,10 @@
 
             const resetAll = useCallback(() => { setState(s => ({ ...INITIAL, darkMode: s.darkMode, ready: true })); store.del(STORAGE_KEY); showToast('Daten zurückgesetzt', 'info'); }, [showToast]);
             const value = useMemo(() => ({
-                state, appearance, background, color, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll,
+                state, dark, updateColorMode, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll,
                 updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, updateGamingLimit, toggleWish, editWish,
                 setWishPriority, applyWishToSavings, celebrate, updateProfile
-            }), [state, appearance, background, color, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile]);
+            }), [state, dark, updateColorMode, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile]);
 
             if (loadError) throw loadError;
             return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
@@ -1587,7 +1662,7 @@
             );
         }
 
-        const ProgressBar = ({ value, max, color = 'hsl(var(--nova-primary))', height = 'h-2', delay = 100 }) => {
+        const ProgressBar = ({ value, max, color = 'var(--nova-primary)', height = 'h-2', delay = 100 }) => {
             const started = useChartAnim(true, delay);
             const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
             return (
@@ -2168,38 +2243,8 @@
             );
         }
 
-        function Wallpaper({ appearance }) {
-            if (!appearance.wallpaper) return null;
-            return (
-                <div className="nova-wallpaper" data-blur={appearance.blur} aria-hidden="true">
-                    <img src={appearance.wallpaper} alt="" />
-                </div>
-            );
-        }
-
         function AppearancePanel({ onClose }) {
-            const { appearance, background, color, themeId, dark, updateAppearance } = useApp();
-            const picker = useRef(null);
-            const [loading, setLoading] = useState(false);
-            const [error, setError] = useState('');
-            const save = patch => setError(updateAppearance(patch) ? '' : 'Darstellung konnte nicht gespeichert werden.');
-
-            async function chooseImage(event) {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (!file || loading) return;
-                setError('');
-                setLoading(true);
-                try {
-                    const wallpaper = await prepareWallpaper(file);
-                    if (!updateAppearance({ wallpaper, background: 'image' })) setError('Das Bild konnte nicht gespeichert werden.');
-                } catch {
-                    setError('Das Bild konnte nicht geöffnet werden. Wähle ein Bild mit höchstens 15 MB.');
-                } finally {
-                    setLoading(false);
-                }
-            }
-
+            const { dark, updateColorMode } = useApp();
             return (
                 <section className="appearance-panel min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5 text-app-text" aria-labelledby="appearance-title">
                     <header className="flex items-center justify-between gap-4">
@@ -2208,75 +2253,22 @@
                     </header>
                     <fieldset className="space-y-2">
                         <legend className="text-sm font-semibold">Modus</legend>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="appearance-mode relative grid grid-cols-2 rounded-2xl border border-app-border bg-app-field p-1" data-dark={dark}>
                             {[{ dark: false, label: 'Hell', icon: 'sun' }, { dark: true, label: 'Dunkel', icon: 'moon' }].map(mode => (
-                                <button key={mode.label} type="button" aria-pressed={dark === mode.dark} onClick={() => save({ dark: mode.dark, ...(background === 'color' && ['white', 'black'].includes(color) ? { color: mode.dark ? 'black' : 'white' } : {}) })}
-                                    className={`flex items-center justify-center gap-2 rounded-xl border min-h-[44px] text-sm font-semibold ${dark === mode.dark ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
+                                <button key={mode.label} type="button" aria-pressed={dark === mode.dark} onClick={() => updateColorMode(mode.dark)}
+                                    className={`relative flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold ${dark === mode.dark ? 'text-app-accent' : 'text-app-text'}`}>
                                     <Icon name={mode.icon} size={17} />{mode.label}
                                 </button>
                             ))}
                         </div>
                     </fieldset>
-                    <fieldset className="space-y-2">
-                        <legend className="text-sm font-semibold">Hintergrund</legend>
-                        <div className="grid grid-cols-3 gap-2">
-                            {[
-                                { id: 'standard', name: 'Standard' },
-                                { id: 'color', name: 'Farbe' },
-                                { id: 'image', name: 'Bild' },
-                            ].map(choice => (
-                                <button key={choice.id} type="button" aria-pressed={background === choice.id}
-                                    onClick={() => choice.id === 'image' && !appearance.wallpaper ? picker.current?.click() : save({ background: choice.id })}
-                                    className={`min-h-[44px] rounded-xl border text-xs font-semibold ${background === choice.id ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
-                                    {choice.name}
-                                </button>
-                            ))}
-                        </div>
-                        {background === 'color' && <div className="grid grid-cols-3 gap-2 pt-1">
-                            {BACKGROUNDS.map(option => (
-                                <button key={option.id} type="button" aria-label={`Hintergrundfarbe ${option.name}`} aria-pressed={color === option.id}
-                                    onClick={() => save({ background: 'color', color: option.id, ...(option.id === 'white' || option.id === 'black' ? { dark: option.id === 'black' } : {}) })}
-                                    className={`flex items-center gap-2 rounded-xl border p-2 text-xs font-semibold ${color === option.id ? 'border-app-accent bg-app-selected text-app-accent' : 'border-app-border bg-app-field text-app-text'}`}>
-                                    <span className="w-5 h-5 shrink-0 rounded-full border border-app-border" style={{ backgroundColor: `hsl(${option[dark ? 'dark' : 'light']})` }} />{option.name}
-                                </button>
-                            ))}
-                        </div>}
-                    </fieldset>
-                    <fieldset className="space-y-2">
-                        <legend className="text-sm font-semibold">Theme-Farbe</legend>
-                        <div className="grid grid-cols-3 gap-2">
-                            {THEMES.map(theme => (
-                                <button key={theme.id} type="button" aria-pressed={themeId === theme.id} onClick={() => save({ theme: theme.id })}
-                                    className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold ${themeId === theme.id ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
-                                    <span aria-hidden="true" className="w-5 h-5 rounded-full" style={{ backgroundColor: `hsl(${theme.hue} ${theme.saturation}% 48%)` }} />
-                                    {theme.name}
-                                </button>
-                            ))}
-                        </div>
-                    </fieldset>
-                    <div className="space-y-2">
-                        <h4 className="text-sm font-semibold">Hintergrundbild</h4>
-                        {appearance.wallpaper && <div className="appearance-preview relative h-24 rounded-xl overflow-hidden border border-app-border bg-app-bg"><Wallpaper appearance={appearance} /></div>}
-                        <input ref={picker} type="file" accept="image/*" onChange={chooseImage} className="hidden" aria-label="Hintergrundbild" />
-                        <div className="flex flex-wrap gap-2">
-                            <button type="button" disabled={loading} onClick={() => picker.current?.click()} className="min-h-[44px] px-3 rounded-xl bg-app-primary text-white text-sm font-semibold disabled:opacity-60">
-                                {loading ? 'Bild wird geladen …' : appearance.wallpaper ? 'Bild ändern' : 'Bild auswählen'}
-                            </button>
-                            {appearance.wallpaper && <button type="button" disabled={loading} onClick={() => save({ wallpaper: null, background: 'standard' })} className="min-h-[44px] px-3 rounded-xl bg-app-field text-app-accent text-sm font-semibold disabled:opacity-60">Bild entfernen</button>}
-                        </div>
-                        <label className="flex items-center justify-between gap-3 min-h-[44px] text-sm font-medium">
-                            Hintergrundbild weichzeichnen
-                            <input type="checkbox" checked={appearance.blur} onChange={event => save({ blur: event.target.checked })} className="w-5 h-5 accent-app-primary" />
-                        </label>
-                        {error && <p role="alert" className="text-sm text-app-text">{error}</p>}
-                    </div>
                 </section>
             );
         }
 
         function SettingsPage({ open, onClose, onOpenProfileEdit }) {
             const visible = useMotionPresence(open);
-            const { state, background, dark, updateProfilePic, downloadBackup, resetAll, showToast, updateBudget } = useApp();
+            const { state, updateProfilePic, downloadBackup, resetAll, showToast, updateBudget } = useApp();
             const fileInputRef = useRef(null);
             const [showAppearance, setShowAppearance] = useState(false);
             const [showData, setShowData] = useState(false);
@@ -2356,7 +2348,7 @@
                     inert={open ? undefined : ''}
                     className="motion-presence motion-screen motion-settings absolute inset-0 z-[150] flex flex-col overflow-y-auto bg-app-bg"
                     style={{
-                        backgroundColor: background === 'standard' && dark ? '#000000' : undefined,
+                        backgroundColor: 'var(--nova-settings-bg)',
                         transformOrigin: '40px 36px',
                     }}
                 >
@@ -2667,8 +2659,8 @@
                         })}
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span className="text-3xl font-black text-app-text dark:text-white"><AnimatedExpenseCurrency value={activeCategory ? activeCategory.amount : total} decimals={0} /></span>
-                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1">
+                        <span className="text-3xl font-black text-app-text"><AnimatedExpenseCurrency value={activeCategory ? activeCategory.amount : total} decimals={0} /></span>
+                        <span className="text-xs text-app-textMuted font-medium mt-1">
                             {activeCategory ? activeCategory.name : 'Gesamt'}
                         </span>
                     </div>
@@ -2689,8 +2681,8 @@
                         <path d="M 20 70 A 50 50 0 0 1 120 70" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={started ? C - (pct / 100) * C : C} className="chart-gauge" />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
-                        <span className="text-4xl font-black text-app-text dark:text-white tabular-nums">{animatedPct.toFixed(0)}%</span>
-                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max, 0)} €</span>
+                        <span className="text-4xl font-black text-app-text tabular-nums">{animatedPct.toFixed(0)}%</span>
+                        <span className="text-xs text-app-textMuted font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max, 0)} €</span>
                     </div>
                 </div>
             );
@@ -2707,7 +2699,7 @@
                         <div className="h-full chart-segment" style={{ width: started ? `${incomePct}%` : '0%', backgroundColor: '#10B981' }} />
                         <div className="h-full chart-segment" style={{ width: started ? `${expensePct}%` : '0%', backgroundColor: '#EF4444' }} />
                     </div>
-                    <div className="flex justify-between text-xs font-bold text-app-textMuted dark:text-gray-400">
+                    <div className="flex justify-between text-xs font-bold text-app-textMuted">
                         <span>{Math.round(incomePct)}% Einnahmen</span>
                         <span>{Math.round(expensePct)}% Ausgaben</span>
                     </div>
@@ -2772,15 +2764,15 @@
                 <div className="w-full h-full flex flex-col justify-end pb-4 px-2" onClick={() => setActiveBar(null)}>
                     <div className="relative w-full flex-1 flex items-end justify-between gap-1 mt-6">
                         <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-6 pr-10">
-                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
+                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted font-medium relative">
                                 <span className="absolute right-0 -top-2">{roundedMax} €</span>
                                 <div className="w-full h-px bg-gray-300 dark:bg-white/10" />
                             </div>
-                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
+                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted font-medium relative">
                                 <span className="absolute right-0 -top-2 bg-white dark:bg-app-field px-2 rounded-full shadow-sm">{midVal} €</span>
                                 <div className="w-full h-px bg-gray-300 dark:bg-white/10 border-t border-dashed border-gray-400 dark:border-white/20" />
                             </div>
-                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
+                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted font-medium relative">
                                 <span className="absolute right-0 -top-2">0 €</span>
                                 <div className="w-full h-px bg-gray-400 dark:bg-white/20" />
                             </div>
@@ -2797,7 +2789,7 @@
                                             className={`w-full rounded-t-sm rounded-b-none cursor-pointer transition-all duration-300 relative z-10`}
                                             style={{
                                                 height: `${heights[i] || 0}%`,
-                                                background: isSelected ? 'linear-gradient(to bottom, hsl(var(--nova-accent)), hsl(var(--nova-primary)))' : 'linear-gradient(to bottom, hsl(var(--nova-accent) / 65%), hsl(var(--nova-primary) / 75%))',
+                                                background: isSelected ? 'linear-gradient(to bottom, var(--nova-accent), var(--nova-primary))' : 'linear-gradient(to bottom, color-mix(in srgb, var(--nova-accent) 65%, transparent), color-mix(in srgb, var(--nova-primary) 75%, transparent))',
                                                 opacity: isAnySelected && !isSelected ? 0.25 : 1,
                                                 boxShadow: isSelected ? '0 0 16px 4px rgba(59, 130, 246, 0.6)' : 'none',
                                                 transform: isSelected ? 'scaleY(1.02)' : 'scaleY(1)',
@@ -2812,7 +2804,7 @@
 
                     <div className="flex justify-around items-center pt-2 pr-10 pl-2">
                         {buckets.map((b, i) => (
-                            <span key={i} className={`text-[10px] font-medium w-full text-center transition-colors ${activeBar === i ? 'text-app-text dark:text-white font-bold' : 'text-app-textMuted dark:text-gray-400'}`}>{b.label}</span>
+                            <span key={i} className={`text-[10px] font-medium w-full text-center transition-colors ${activeBar === i ? 'text-app-text font-bold' : 'text-app-textMuted'}`}>{b.label}</span>
                         ))}
                     </div>
                 </div>
@@ -2939,7 +2931,7 @@
                     return (
                         <div className="anim-fade-in">
                             <div className="flex items-center justify-between mb-4 px-2">
-                                <h3 className="font-bold text-app-text dark:text-white">
+                                <h3 className="font-bold text-app-text">
                                     {activeCategory ? `Ausgaben: ${activeCategory.name}` : 'Ausgaben im Zeitraum'}
                                 </h3>
                                 <button onClick={() => { setActiveCategory(null); setActiveBar(null); }} className="text-xs text-app-accent bg-app-selected px-3 py-1.5 rounded-full transition-transform">
@@ -2947,7 +2939,7 @@
                                 </button>
                             </div>
                             {selectionTxs.length === 0 ? (
-                                <p className="text-center text-app-textMuted dark:text-gray-400 text-sm py-10">Keine Ausgaben gefunden.</p>
+                                <p className="text-center text-app-textMuted text-sm py-10">Keine Ausgaben gefunden.</p>
                             ) : (
                                 <div className="space-y-3">
                                     {selectionTxs.map(tx => (
@@ -2957,11 +2949,11 @@
                                                     <Icon name={tx.icon || 'shoppingBag'} size={18} />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-app-text dark:text-white truncate">{tx.merchant}</p>
-                                                    <p className="text-[10px] text-app-textMuted dark:text-gray-400 mt-0.5">{new Date(tx.date).toLocaleDateString('de-DE')}</p>
+                                                    <p className="text-sm font-bold text-app-text truncate">{tx.merchant}</p>
+                                                    <p className="text-[10px] text-app-textMuted mt-0.5">{new Date(tx.date).toLocaleDateString('de-DE')}</p>
                                                 </div>
                                             </div>
-                                            <p className="text-sm font-bold text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                            <p className="text-sm font-bold text-app-text shrink-0 ml-2">-{fmt(tx.amount)} €</p>
                                         </div>
                                     ))}
                                 </div>
@@ -2986,18 +2978,18 @@
                                             <Icon name={cat.icon || 'shoppingBag'} size={24} />
                                         </div>
                                         <div className="text-left">
-                                            <p className="font-bold text-app-text dark:text-white text-base">{cat.name}</p>
-                                            <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">{catTxs.length} Transaktion{catTxs.length !== 1 ? 'en' : ''}</p>
+                                            <p className="font-bold text-app-text text-base">{cat.name}</p>
+                                            <p className="text-sm text-app-textMuted mt-0.5">{catTxs.length} Transaktion{catTxs.length !== 1 ? 'en' : ''}</p>
                                         </div>
                                     </div>
                                     <div className="text-right flex items-center gap-3">
                                         <div>
-                                            <p className="font-bold text-app-text dark:text-white text-base">-{fmt(cat.amount)} €</p>
-                                            <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
+                                            <p className="font-bold text-app-text text-base">-{fmt(cat.amount)} €</p>
+                                            <p className="text-sm font-semibold text-app-textMuted mt-0.5">
                                                 {Math.round((cat.amount / totalCat) * 100)}%
                                             </p>
                                         </div>
-                                        <Icon name={isExpanded ? 'chevUp' : 'chevDown'} size={18} className="text-app-textMuted dark:text-gray-400" />
+                                        <Icon name={isExpanded ? 'chevUp' : 'chevDown'} size={18} className="text-app-textMuted" />
                                     </div>
                                 </button>
 
@@ -3011,13 +3003,13 @@
                                                             <Icon name={tx.icon || 'shoppingBag'} size={14} />
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <p className="text-sm font-semibold text-app-text dark:text-white truncate">{tx.merchant}</p>
-                                                            <p className="text-[10px] text-app-textMuted dark:text-gray-400">
+                                                            <p className="text-sm font-semibold text-app-text truncate">{tx.merchant}</p>
+                                                            <p className="text-[10px] text-app-textMuted">
                                                                 {new Date(tx.date).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                                             </p>
                                                         </div>
                                                     </div>
-                                                    <p className="font-bold text-sm text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                                    <p className="font-bold text-sm text-app-text shrink-0 ml-2">-{fmt(tx.amount)} €</p>
                                                 </div>
                                             ))}
                                         </div>
@@ -3036,12 +3028,12 @@
                                         <Icon name="arrowUpRight" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Genutzt</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Ausgaben in diesem Zeitraum</p>
+                                        <p className="font-bold text-app-text text-base">Genutzt</p>
+                                        <p className="text-sm text-app-textMuted mt-0.5">Ausgaben in diesem Zeitraum</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(filteredExpenses)} €</p>
+                                    <p className="font-bold text-app-text text-base">{fmt(filteredExpenses)} €</p>
                                 </div>
                             </div>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '100ms' }}>
@@ -3050,12 +3042,12 @@
                                         <Icon name="check" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Übrig</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Verbleibendes Budget</p>
+                                        <p className="font-bold text-app-text text-base">Übrig</p>
+                                        <p className="text-sm text-app-textMuted mt-0.5">Verbleibendes Budget</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(Math.max(0, state.budgetTotal - filteredExpenses))} €</p>
+                                    <p className="font-bold text-app-text text-base">{fmt(Math.max(0, state.budgetTotal - filteredExpenses))} €</p>
                                 </div>
                             </div>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 last:border-0 anim-slide-up" style={{ '--enter-delay': '150ms' }}>
@@ -3064,12 +3056,12 @@
                                         <Icon name="target" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Budget</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesetztes Limit</p>
+                                        <p className="font-bold text-app-text text-base">Budget</p>
+                                        <p className="text-sm text-app-textMuted mt-0.5">Gesetztes Limit</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(state.budgetTotal)} €</p>
+                                    <p className="font-bold text-app-text text-base">{fmt(state.budgetTotal)} €</p>
                                 </div>
                             </div>
                         </>
@@ -3085,13 +3077,13 @@
                                         <Icon name="arrowDownLeft" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Einnahmen</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesamte Einnahmen</p>
+                                        <p className="font-bold text-app-text text-base">Einnahmen</p>
+                                        <p className="text-sm text-app-textMuted mt-0.5">Gesamte Einnahmen</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <p className="font-bold text-app-green text-base">+{fmt(filteredIncome)} €</p>
-                                    <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
+                                    <p className="text-sm font-semibold text-app-textMuted mt-0.5">
                                         {total > 0 ? Math.round((filteredIncome / total) * 100) : 0}%
                                     </p>
                                 </div>
@@ -3102,13 +3094,13 @@
                                         <Icon name="arrowUpRight" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text dark:text-white text-base">Ausgaben</p>
-                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesamte Ausgaben</p>
+                                        <p className="font-bold text-app-text text-base">Ausgaben</p>
+                                        <p className="text-sm text-app-textMuted mt-0.5">Gesamte Ausgaben</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <p className="font-bold text-app-red text-base">-{fmt(filteredExpenses)} €</p>
-                                    <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
+                                    <p className="text-sm font-semibold text-app-textMuted mt-0.5">
                                         {total > 0 ? Math.round((filteredExpenses / total) * 100) : 0}%
                                     </p>
                                 </div>
@@ -3124,10 +3116,10 @@
                     <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
                         <div className="diagram-chart flex flex-col pt-[90px] pb-6 relative">
                             <div className="text-center mb-4 px-5">
-                                <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mb-1">
+                                <p className="text-sm font-semibold text-app-textMuted mb-1">
                                     {chartIndex === 0 ? "Eingenommen" : "Ausgegeben"}
                                 </p>
-                                <h2 className="text-5xl font-black text-app-text dark:text-white tracking-tight">
+                                <h2 className="text-5xl font-black text-app-text tracking-tight">
                                     {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
                                 </h2>
                             </div>
@@ -3135,7 +3127,7 @@
                             <div className="flex justify-center mb-6 relative z-50">
                                 <button
                                     onClick={() => setShowFilterMenu(!showFilterMenu)}
-                                    className="flex items-center gap-2 bg-white dark:bg-app-field border border-app-border text-app-text dark:text-white px-5 py-2.5 rounded-full font-semibold text-sm transition-all shadow-sm"
+                                    className="flex items-center gap-2 bg-white dark:bg-app-field border border-app-border text-app-text px-5 py-2.5 rounded-full font-semibold text-sm transition-all shadow-sm"
                                 >
                                     {timeFilter === 'week' ? 'Diese Woche' : timeFilter === 'month' ? 'Dieser Monat' : 'Dieses Jahr'}
                                     <Icon name="chevDown" size={16} className={`transition-transform ${showFilterMenu ? 'rotate-180' : ''}`} />
@@ -3153,7 +3145,7 @@
                                                 <button
                                                     key={opt.id}
                                                     onClick={() => { setTimeFilter(opt.id); setShowFilterMenu(false); }}
-                                                    className={`px-4 py-3 text-sm font-semibold text-left transition-colors ${timeFilter === opt.id ? 'text-app-accent bg-app-selected' : 'text-app-text dark:text-white hover:bg-app-field'}`}
+                                                    className={`px-4 py-3 text-sm font-semibold text-left transition-colors ${timeFilter === opt.id ? 'text-app-accent bg-app-selected' : 'text-app-text hover:bg-app-field'}`}
                                                 >
                                                     {opt.label}
                                                 </button>
@@ -3195,11 +3187,11 @@
 
                             <div className="bg-app-card rounded-t-[32px] w-full px-4 pt-6 pb-32 min-h-[400px] flex flex-col border-t border-app-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] dark:shadow-none">
                                 <div className="relative flex items-center mb-4 h-10">
-                                    <h3 aria-hidden={isSearchOpen} className="search-heading text-lg font-bold text-app-text dark:text-white">
+                                    <h3 aria-hidden={isSearchOpen} className="search-heading text-lg font-bold text-app-text">
                                         {activeCategory || activeBar !== null ? 'Details' : 'Kategorien'}
                                     </h3>
                                     
-                                    <div data-open={isSearchOpen} className="search-morph absolute right-0 flex items-center border bg-gray-100 dark:bg-app-field [--search-border:#E5E7EB] dark:[--search-border:rgba(255,255,255,0.1)] data-[open=true]:focus-within:ring-2 data-[open=true]:focus-within:ring-app-primary">
+                                    <div data-open={isSearchOpen} className="search-morph absolute right-0 flex items-center border bg-app-field [--search-border:var(--nova-line)] data-[open=true]:focus-within:ring-2 data-[open=true]:focus-within:ring-app-primary">
                                         <input
                                             ref={searchInput}
                                             type="text"
@@ -3210,13 +3202,13 @@
                                             placeholder="Suchen..."
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            className={`search-content w-full min-w-0 bg-transparent text-app-text dark:text-white text-sm py-2 pl-10 outline-none ${searchQuery ? 'pr-20' : 'pr-10'} ${isSearchOpen ? '' : 'pointer-events-none'}`}
+                                            className={`search-content w-full min-w-0 bg-transparent text-app-text text-sm py-2 pl-10 outline-none ${searchQuery ? 'pr-20' : 'pr-10'} ${isSearchOpen ? '' : 'pointer-events-none'}`}
                                         />
-                                        <Icon name="search" size={18} className={`search-lens pointer-events-none absolute top-1/2 ${isSearchOpen ? 'text-app-textMuted dark:text-gray-400' : 'text-app-text dark:text-white'}`} />
+                                        <Icon name="search" size={18} className={`search-lens pointer-events-none absolute top-1/2 ${isSearchOpen ? 'text-app-textMuted' : 'text-app-text'}`} />
                                         {searchQuery && isSearchOpen && (
                                             <button 
                                                 onClick={() => setSearchQuery('')} 
-                                                className="absolute right-12 top-1/2 -translate-y-1/2 text-app-textMuted dark:text-gray-400 bg-gray-200 dark:bg-app-field rounded-full p-1"
+                                                className="absolute right-12 top-1/2 -translate-y-1/2 text-app-textMuted bg-gray-200 dark:bg-app-field rounded-full p-1"
                                             >
                                                 <Icon name="x" size={12} />
                                             </button>
@@ -3230,7 +3222,7 @@
                                             onClick={toggleSearch}
                                             className="absolute -right-px w-10 h-10 rounded-full flex items-center justify-center"
                                         >
-                                            <Icon name="x" size={18} className="search-content text-app-textMuted dark:text-gray-400" />
+                                            <Icon name="x" size={18} className="search-content text-app-textMuted" />
                                         </button>
                                     </div>
                                 </div>
@@ -3243,7 +3235,7 @@
                                     {resultsVisible && (
                                         <div data-open={!!searchQuery} inert={searchQuery ? undefined : ''} className="motion-presence col-start-1 row-start-1 flex flex-col gap-3">
                                             {displayedResults.length === 0 ? (
-                                                <p className="text-center text-app-textMuted dark:text-gray-400 text-sm py-10">Keine Transaktionen gefunden.</p>
+                                                <p className="text-center text-app-textMuted text-sm py-10">Keine Transaktionen gefunden.</p>
                                             ) : (
                                                 displayedResults.map(tx => (
                                                     <div key={tx.id} className="flex items-center justify-between bg-app-field p-3 rounded-xl border border-gray-200 dark:border-white/5">
@@ -3252,11 +3244,11 @@
                                                                 <Icon name={tx.icon || 'shoppingBag'} size={18} />
                                                             </div>
                                                             <div className="min-w-0">
-                                                                <p className="text-sm font-bold text-app-text dark:text-white truncate">{tx.merchant}</p>
-                                                                <p className="text-[10px] text-app-textMuted dark:text-gray-400 mt-0.5">{tx.category} · {new Date(tx.date).toLocaleDateString('de-DE')}</p>
+                                                                <p className="text-sm font-bold text-app-text truncate">{tx.merchant}</p>
+                                                                <p className="text-[10px] text-app-textMuted mt-0.5">{tx.category} · {new Date(tx.date).toLocaleDateString('de-DE')}</p>
                                                             </div>
                                                         </div>
-                                                        <p className="text-sm font-bold text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                                        <p className="text-sm font-bold text-app-text shrink-0 ml-2">-{fmt(tx.amount)} €</p>
                                                     </div>
                                                 ))
                                             )}
@@ -3274,7 +3266,7 @@
             return (
                 <div className="flex flex-col items-center justify-center text-center py-8">
                     <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center text-app-textMuted dark:text-app-darkTextMuted mb-3"><Icon name={icon} size={22} /></div>
-                    <p className="text-sm font-semibold mb-1 text-app-text dark:text-white">{title}</p><p className="text-xs text-app-textMuted dark:text-gray-400 max-w-[240px]">{text}</p>
+                    <p className="text-sm font-semibold mb-1 text-app-text">{title}</p><p className="text-xs text-app-textMuted max-w-[240px]">{text}</p>
                 </div>
             );
         }
@@ -3359,7 +3351,7 @@
                                             {showSortMenu && <div className="fixed inset-0 z-30" onClick={() => setShowSortMenu(false)} />}
                                             <div data-open={showSortMenu} inert={showSortMenu ? undefined : ''} className="motion-presence motion-dropdown absolute right-0 top-full mt-1 bg-white dark:bg-app-field border border-app-border dark:border-white/10 rounded-xl shadow-xl overflow-hidden z-40 min-w-[130px]">
                                                 {Object.entries(sortLabels).map(([key, label]) => (
-                                                    <button key={key} onClick={() => { setSortMode(key); setShowSortMenu(false); }} className={`w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors ${sortMode === key ? 'text-app-accent bg-app-selected' : 'text-app-text dark:text-white hover:bg-app-field'}`}>{label}</button>
+                                                    <button key={key} onClick={() => { setSortMode(key); setShowSortMenu(false); }} className={`w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors ${sortMode === key ? 'text-app-accent bg-app-selected' : 'text-app-text hover:bg-app-field'}`}>{label}</button>
                                                 ))}
                                             </div>
                                         </>
@@ -3928,7 +3920,7 @@
 
         function AppShell() {
             usePressMotion();
-            const { state, appearance, background, toast, clearUnread, celebrate } = useApp();
+            const { state, toast, clearUnread, celebrate } = useApp();
             const [page, setPage] = useState(0);
             const [chartIndex, setChartIndex] = useState(0);
             const [showMoney, setShowMoney] = useState(false);
@@ -4009,10 +4001,9 @@
 
             return (
                 <>
-                    {showIntro && <MotionIntro ready={state.ready} profilePic={state.profilePic} targetRef={introTarget} onFinish={finishIntro} />}
+                    {showIntro && <MotionIntro ready={state.ready} profilePic={state.profilePic} userName={state.userName} targetRef={introTarget} onFinish={finishIntro} />}
                     {state.ready && (
-                        <div inert={showIntro ? '' : undefined} className={`absolute inset-0 flex flex-col overflow-hidden bg-app-bg ${background === 'image' && appearance.wallpaper ? 'nova-wallpaper-active' : ''} ${showIntro ? 'intro-app' : ''}`} {...swipe}>
-                            {background === 'image' && <Wallpaper appearance={appearance} />}
+                        <div inert={showIntro ? '' : undefined} className={`absolute inset-0 flex flex-col overflow-hidden bg-app-bg ${showIntro ? 'intro-app' : ''}`} {...swipe}>
                             
                             <div className="flex-1 overflow-hidden relative">
                                 <div className="pages-slider h-full gpu" style={{ transform: `translateX(-${page * 100}%)` }}>
@@ -4049,7 +4040,7 @@
                                 </div>
                             </div>
 
-                            <nav className={`absolute bottom-0 left-0 right-0 bg-app-card backdrop-blur-xl border-t border-app-border dark:border-gray-800 flex items-center pt-3 pb-3 safe-bottom z-40 transition-all duration-[var(--motion-spatial)] ease-[var(--motion-ease)] ${page === 0 ? 'justify-center' : 'justify-around'}`}>
+                            <nav className={`absolute bottom-0 left-0 right-0 bg-app-card backdrop-blur-xl border-t border-app-border flex items-center pt-3 pb-3 safe-bottom z-40 ${page === 0 ? 'justify-center' : 'justify-around'}`}>
                                 {pages.map((p, i) => {
                                     const isHidden = page === 0 && i !== 0;
                                     return (
