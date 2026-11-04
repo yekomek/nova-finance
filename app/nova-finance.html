@@ -107,26 +107,32 @@
         .search-morph[data-open="true"] .search-content { opacity: 1; transform: translateX(0); }
         .motion-chart-slide { transition: transform var(--motion-spatial) var(--motion-ease); }
         .motion-intro { position: absolute; inset: 0; z-index: 200; overflow: hidden; }
+        .intro-backdrop { background: #0a0a0b; }
         .intro-wordmark {
             position: absolute;
-            top: 50%;
-            left: 0;
-            right: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: clamp(28px, 8vw, 36px);
+            inset: 0;
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            gap: 16px;
+            color: #fff;
+            opacity: 0;
+        }
+        .intro-wordmark svg { width: min(140px, 36vw, 32dvh); height: auto; }
+        .intro-wordmark span {
+            font-size: clamp(22px, 6vw, 28px);
             font-weight: 700;
-            letter-spacing: -0.02em;
+            letter-spacing: 0.1em;
             line-height: 1.15;
-            transform: translateY(-50%);
-            animation: introWordmark 320ms var(--motion-ease) both;
+            opacity: 0;
         }
-        @keyframes introWordmark {
-            from { opacity: 0; transform: translateY(calc(-50% + 5px)) scale(0.98); }
-            to { opacity: 1; transform: translateY(-50%) scale(1); }
+        .intro-loader, .intro-avatar { position: absolute; top: 50%; left: 50%; opacity: 0; }
+        .intro-loader {
+            width: min(176px, calc(43vw + 20px), calc(42dvh + 20px));
+            transform: translate(-50%, -50%);
+            color: #fff;
         }
-        .intro-avatar { position: absolute; top: 0; left: 0; opacity: 0; }
+        .intro-loader svg { width: 100%; height: auto; display: block; }
         .intro-app [data-intro-target] { opacity: 0; }
 
         .motion-presence {
@@ -388,8 +394,8 @@
             const frameRef = useRef(null);
             const backdropRef = useRef(null);
             const wordmarkRef = useRef(null);
+            const loaderRef = useRef(null);
             const avatarRef = useRef(null);
-            const startedAtRef = useRef(performance.now());
 
             useEffect(() => {
                 if (!ready) return;
@@ -402,6 +408,7 @@
                 }
 
                 let cancelled = false;
+                let handingOff = false;
                 const animations = [];
                 const timers = new Set();
                 const delay = ms => new Promise(resolve => {
@@ -410,65 +417,85 @@
                     timers.add(pending);
                 });
                 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+                const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+                const animate = (element, frames, duration, options = {}) => {
+                    const animation = element.animate(frames, { duration, fill: 'both', easing, ...options });
+                    animations.push(animation);
+                    return animation;
+                };
+                const fadeIn = [{ opacity: 0 }, { opacity: 1 }];
+                const fadeOut = [{ opacity: 1 }, { opacity: 0 }];
+                const handleResize = () => { if (handingOff) onFinish(); };
                 const start = async () => {
+                    const reduced = motionPreference.matches;
+                    const wordmark = wordmarkRef.current;
+                    const loader = loaderRef.current;
                     const image = avatar.querySelector('img');
-                    const loaded = await Promise.race([
-                        image.decode().then(() => true, () => false),
-                        delay(900).then(() => false),
-                    ]);
-                    if (cancelled) return;
-                    if (!loaded || !image.naturalWidth) {
-                        image.src = DEFAULT_AVATAR;
-                        target.querySelector('img').src = DEFAULT_AVATAR;
-                        await Promise.race([image.decode().catch(() => {}), delay(300)]);
-                    }
-                    if (cancelled) return;
+                    let decoded = false;
+                    if (!reduced) image.decode().then(() => { decoded = true; }, () => {});
 
-                    const reduced = prefersReducedMotion();
-                    await delay(Math.max(0, startedAtRef.current + (reduced ? 700 : 1360) - performance.now()));
+                    animate(wordmark, fadeIn, reduced ? 120 : 320);
+                    await animate(wordmark.querySelector('span'), fadeIn, reduced ? 120 : 320, {
+                        delay: reduced ? 0 : 140,
+                    }).finished;
                     if (cancelled) return;
-                    const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-                    const wordExit = wordmarkRef.current.animate([{ opacity: 1 }, { opacity: 0 }], {
-                        duration: reduced ? 160 : 260, fill: 'both', easing,
-                    });
-                    animations.push(wordExit);
+                    await delay(reduced ? 120 : 1000);
+                    if (cancelled) return;
+                    const wordExit = animate(wordmark, fadeOut, reduced ? 140 : 360);
+                    if (reduced) animate(backdropRef.current, fadeOut, 140);
                     await wordExit.finished;
                     if (cancelled) return;
-                    wordmarkRef.current.style.opacity = '0';
+                    if (reduced) {
+                        onFinish();
+                        return;
+                    }
 
-                    const frameRect = frame.getBoundingClientRect();
-                    const targetRect = target.getBoundingClientRect();
-                    avatar.style.width = `${targetRect.width}px`;
-                    avatar.style.height = `${targetRect.height}px`;
-                    const startX = (frameRect.width - targetRect.width) / 2;
-                    const startY = (frameRect.height - targetRect.height) / 2;
-                    const from = `translate(${startX}px, ${startY}px) scale(${Math.min(3.1, (frameRect.width - 48) / targetRect.width)})`;
-                    const to = `translate(${targetRect.left - frameRect.left}px, ${targetRect.top - frameRect.top}px)`;
-                    const avatarEnter = avatar.animate([
-                        { transform: from, opacity: 0 }, { transform: from, opacity: 1 },
-                    ], { duration: reduced ? 180 : 220, fill: 'both', easing });
-                    animations.push(avatarEnter);
-                    await avatarEnter.finished;
+                    animate(loader, fadeIn, 200);
+                    await animate(loader.querySelector('svg'), [
+                        { transform: 'rotate(0deg)' }, { transform: 'rotate(1080deg)' },
+                    ], 3000, { easing: 'linear' }).finished;
                     if (cancelled) return;
 
-                    const avatarExit = avatar.animate(reduced
-                        ? [{ transform: from, opacity: 1 }, { transform: from, opacity: 0 }]
-                        : [{ transform: from, opacity: 1 }, { transform: to, opacity: 1 }], {
-                        duration: reduced ? 180 : 720, fill: 'both', easing,
-                    });
-                    const backdropExit = backdropRef.current.animate([{ opacity: 1 }, { opacity: 0 }], {
-                        duration: reduced ? 180 : 620, fill: 'both', easing,
-                    });
-                    animations.push(avatarExit, backdropExit);
-                    await avatarExit.finished;
+                    if (!decoded || !image.naturalWidth) {
+                        image.src = DEFAULT_AVATAR;
+                        target.querySelector('img').src = DEFAULT_AVATAR;
+                    }
+                    const targetRect = target.getBoundingClientRect();
+                    if (!targetRect.width || !targetRect.height) {
+                        onFinish();
+                        return;
+                    }
+                    avatar.style.width = `${targetRect.width}px`;
+                    avatar.style.height = `${targetRect.height}px`;
+                    const scale = (loader.getBoundingClientRect().width - 20) / targetRect.width;
+                    const centered = 'translate(-50%, -50%) translate(0px, 0px)';
+                    const from = `${centered} scale(${scale})`;
+                    animate(loader, fadeOut, 230);
+                    await animate(avatar, [
+                        { transform: `${centered} scale(${scale * 0.88})`, opacity: 0 },
+                        { transform: `${centered} scale(${scale * 1.025})`, opacity: 1, offset: 0.68 },
+                        { transform: from, opacity: 1 },
+                    ], 380).finished;
+                    if (cancelled) return;
+
+                    const frameRect = frame.getBoundingClientRect();
+                    const destination = target.getBoundingClientRect();
+                    const x = destination.left + destination.width / 2 - (frameRect.left + frameRect.width / 2);
+                    const y = destination.top + destination.height / 2 - (frameRect.top + frameRect.height / 2);
+                    const to = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(1)`;
+                    handingOff = true;
+                    animate(backdropRef.current, fadeOut, 600, { delay: 60 });
+                    await animate(avatar, [
+                        { transform: from, opacity: 1 }, { transform: to, opacity: 1 },
+                    ], 720).finished;
                     if (!cancelled) onFinish();
                 };
                 start().catch(() => { if (!cancelled) onFinish(); });
-                window.addEventListener('resize', onFinish);
+                window.addEventListener('resize', handleResize);
                 motionPreference.addEventListener('change', onFinish);
                 return () => {
                     cancelled = true;
-                    window.removeEventListener('resize', onFinish);
+                    window.removeEventListener('resize', handleResize);
                     motionPreference.removeEventListener('change', onFinish);
                     timers.forEach(pending => { clearTimeout(pending.id); pending.resolve(); });
                     timers.clear();
@@ -478,9 +505,18 @@
 
             return (
                 <div ref={frameRef} className="motion-intro" aria-hidden="true">
-                    <div ref={backdropRef} className="intro-backdrop absolute inset-0 bg-app-bg dark:bg-app-darkBg" />
+                    <div ref={backdropRef} className="intro-backdrop absolute inset-0" />
                     <div ref={wordmarkRef} className="intro-wordmark">
-                        <span>Nova Finance</span>
+                        <svg viewBox="0 0 112 120" fill="currentColor" aria-hidden="true">
+                            <path d="M0 0h20l46 56-23 4-19-23v83H0zM112 0v120H92L46 64l23-4 19 23V0z" />
+                        </svg>
+                        <span>ova finance</span>
+                    </div>
+                    <div ref={loaderRef} className="intro-loader">
+                        <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.4">
+                            <circle cx="50" cy="50" r="48" opacity="0.18" />
+                            <circle cx="50" cy="50" r="48" pathLength="100" strokeDasharray="24 76" strokeLinecap="round" />
+                        </svg>
                     </div>
                     <div ref={avatarRef} className="intro-avatar w-10 h-10 rounded-full bg-gradient-to-br from-app-purple to-app-pink p-[2px]">
                         {ready && <HomeAvatar profilePic={profilePic} decorative />}
