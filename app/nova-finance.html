@@ -958,7 +958,8 @@
             const [celebration, setCelebration] = useState(null);
             const latestState = useRef(state);
             useLayoutEffect(() => { latestState.current = state; }, [state]);
-            const update = useCallback(async change => navigator.locks.request(JOURNEY_KEY, () => {
+            const update = useCallback(async (change, options = {}) => navigator.locks.request(JOURNEY_KEY, options, lock => {
+                if (!lock) return false;
                 const current = readJourney();
                 const next = change(current);
                 if (next === current) return false;
@@ -1021,7 +1022,7 @@
                 try {
                     return await update(current => current?.completed === JOURNEY_LENGTH && !current.token
                         ? { ...current, token: { id: JOURNEY_TOKEN, earnedAt: Date.now() } }
-                        : current);
+                        : current, { ifAvailable: true });
                 } catch {
                     return false;
                 }
