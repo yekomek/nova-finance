@@ -57,13 +57,18 @@
             --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
             --motion-exit: cubic-bezier(0.32, 0, 0.67, 1);
         }
-        .journey-station { position: relative; min-height: 112px; padding-bottom: 12px; }
+        .journey-map { --journey-blue: #255ca8; --journey-bend: 46px; }
+        .dark .journey-map { --journey-blue: #79b4ff; }
+        .journey-station { position: relative; min-height: 112px; padding-bottom: var(--journey-bend); }
+        .journey-start { position: relative; height: 34px; }
         .journey-line { position: absolute; top: 28px; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-        .journey-line path { fill: none; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+        .journey-start .journey-line { top: 0; height: calc(100% + 28px); }
+        .journey-line path { fill: none; stroke-width: 3; stroke-linecap: round; }
         .journey-track { stroke: color-mix(in srgb, hsl(var(--nova-muted)) 46%, hsl(var(--nova-line))); }
-        .journey-fill { stroke: hsl(var(--nova-accent)); }
+        .journey-fill { stroke: var(--journey-blue); }
         .journey-node {
             position: absolute;
+            z-index: 1;
             top: 28px;
             left: var(--journey-x);
             translate: -50% -50%;
@@ -76,14 +81,42 @@
             background: hsl(var(--nova-field));
             color: hsl(var(--nova-muted));
         }
-        .journey-station[data-side="left"] .journey-card { margin-left: 44%; }
-        .journey-station[data-side="right"] .journey-card { margin-right: 44%; }
+        .journey-task-card {
+            padding: 11px 12px;
+            border: 1px solid hsl(var(--nova-line));
+            border-radius: 13px;
+            background: hsl(var(--nova-card));
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .09), 0 2px 0 hsl(var(--nova-line) / .65), 0 4px 9px rgb(0 0 0 / .08);
+            overflow-wrap: anywhere;
+            transition: transform 220ms var(--motion-ease), box-shadow 220ms var(--motion-ease);
+        }
+        .dark .journey-task-card {
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 0 rgb(0 0 0 / .48), 0 4px 10px rgb(0 0 0 / .28);
+        }
+        .journey-station[data-side="left"] .journey-task-card { margin-left: 44%; }
+        .journey-station[data-side="right"] .journey-task-card { margin-right: 44%; }
+        .journey-station[data-state="active"] .journey-task-card {
+            border-color: color-mix(in srgb, var(--journey-blue) 62%, hsl(var(--nova-line)));
+        }
+        .journey-station[data-state="active"] :is(.journey-card-status, .journey-card-progress) { color: var(--journey-blue); }
+        .journey-station[data-state="done"] .journey-card-status svg { color: #146b50; }
+        .dark .journey-station[data-state="done"] .journey-card-status svg { color: #76c9a5; }
+        .journey-card-status { display: flex; align-items: center; gap: 4px; }
+        .journey-card-status svg { flex: none; }
+        @media (prefers-reduced-motion: no-preference) {
+            .journey-station:focus-visible .journey-task-card { transform: translateY(-2px); }
+            .journey-task-card:active { transform: translateY(1px); }
+        }
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            .journey-task-card:hover:not(:active) { transform: translateY(-2px); }
+        }
         .journey-station[data-state="active"] .journey-node { border-color: hsl(var(--nova-accent)); background: hsl(var(--nova-selected)); color: hsl(var(--nova-accent)); }
         .journey-station[data-state="done"] .journey-node { background: #146b50; border-color: #146b50; color: white; }
         .journey-station:focus-visible, .journey-trophy:focus-visible { outline: 2px solid hsl(var(--nova-accent)); outline-offset: 3px; }
         .journey-trophy { width: 60px; height: 60px; border-radius: 18px; }
+        .journey-final { padding-bottom: 12px; }
         .journey-final .journey-card { margin-top: 70px; }
-        .journey-fill[data-fresh] { stroke-dasharray: 100; animation: journey-fill 440ms var(--motion-ease) 160ms both; }
+        .journey-fill[data-fresh] { stroke-dasharray: 100 100; animation: journey-fill var(--journey-fill-duration) cubic-bezier(.4, 0, .2, 1) both; }
         :is(.journey-node, .journey-badge)[data-fresh] { animation: journey-confirm 340ms var(--motion-ease) both; }
         @keyframes journey-fill { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
         @keyframes journey-confirm {
@@ -92,7 +125,9 @@
             100% { transform: scale(1); }
         }
         @media (prefers-reduced-motion: reduce) {
-            .journey-fill[data-fresh], :is(.journey-node, .journey-badge)[data-fresh] { animation: none; }
+            .journey-fill[data-fresh] { animation: none; stroke-dasharray: none; }
+            :is(.journey-node, .journey-badge)[data-fresh] { animation: none; }
+            .journey-task-card { transition: none; }
         }
         .nova-wallpaper { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
         .nova-wallpaper img { width: 100%; height: 100%; object-fit: cover; }
@@ -935,11 +970,13 @@
             const [celebration, setCelebration] = useState(null);
             const latestState = useRef(state);
             useLayoutEffect(() => { latestState.current = state; }, [state]);
-            const update = useCallback(async change => navigator.locks.request(JOURNEY_KEY, () => {
+            const update = useCallback(async (change, options = {}) => navigator.locks.request(JOURNEY_KEY, options, lock => {
+                if (!lock) return false;
                 const current = readJourney();
                 const next = change(current);
                 if (next === current) return false;
                 localStorage.setItem(JOURNEY_KEY, JSON.stringify(next));
+                if (current && next.completed === current.completed + 1) setCelebration(next.completed);
                 setJourney(next);
                 return true;
             }), []);
@@ -947,7 +984,12 @@
             useEffect(() => {
                 const sync = event => {
                     if (event.key !== JOURNEY_KEY || event.storageArea !== localStorage) return;
-                    try { setJourney(readJourney()); } catch {}
+                    try {
+                        const previous = JSON.parse(event.oldValue);
+                        const next = readJourney();
+                        if (previous && next?.completed === previous.completed + 1) setCelebration(next.completed);
+                        setJourney(next);
+                    } catch {}
                 };
                 window.addEventListener('storage', sync);
                 return () => window.removeEventListener('storage', sync);
@@ -972,7 +1014,6 @@
                     return { ...current, completed, stage: journeyStage(snapshot, completed) };
                 }).then(changed => {
                     if (!changed) return;
-                    setCelebration(completed);
                     showToast('Etappe ' + completed + ' abgeschlossen');
                 }).catch(() => {});
             }, [state.ready, journey, progress, update, showToast]);
@@ -993,7 +1034,7 @@
                 try {
                     return await update(current => current?.completed === JOURNEY_LENGTH && !current.token
                         ? { ...current, token: { id: JOURNEY_TOKEN, earnedAt: Date.now() } }
-                        : current);
+                        : current, { ifAvailable: true });
                 } catch {
                     return false;
                 }
@@ -3957,6 +3998,41 @@
             );
         }
 
+        const JOURNEY_FILL_MS = 680;
+
+        function JourneyConnection({ from, to, entry = false, complete, fresh }) {
+            const ref = useRef(null);
+            const [path, setPath] = useState('');
+
+            useLayoutEffect(() => {
+                const svg = ref.current;
+                const measure = () => {
+                    const style = getComputedStyle(svg);
+                    const width = parseFloat(style.width);
+                    const height = parseFloat(style.height);
+                    const startX = width * from / 100;
+                    const endX = width * to / 100;
+                    // Bend in the gap between cards, then arrive vertically at the next node.
+                    const gap = parseFloat(style.getPropertyValue('--journey-bend'));
+                    const bendStart = entry ? 0 : height - 28 - gap;
+                    const bendEnd = height - 28 + 6;
+                    const sweep = (bendEnd - bendStart) * .72;
+                    setPath(`M ${startX} 0 V ${bendStart} C ${startX} ${bendStart + sweep} ${endX} ${bendEnd - sweep} ${endX} ${bendEnd} V ${height}`);
+                };
+                measure();
+                const observer = new ResizeObserver(measure);
+                observer.observe(svg.parentElement, { box: 'border-box' });
+                return () => observer.disconnect();
+            }, [from, to, entry]);
+
+            return (
+                <svg ref={ref} className="journey-line" aria-hidden="true">
+                    <path className="journey-track" d={path} />
+                    {complete && <path className="journey-fill" pathLength="100" d={path} data-fresh={fresh ? '' : undefined} />}
+                </svg>
+            );
+        }
+
         function ChallengeMapModal({ open, onClose }) {
             const { challengeJourney } = useApp();
             const { journey, progress, celebration, setCelebration, claim } = challengeJourney;
@@ -3997,8 +4073,8 @@
 
             useEffect(() => {
                 if (!open || !animated) return;
-                const reveal = setTimeout(() => setRevealed(true), 600);
-                const settle = setTimeout(() => setAnimated(null), 950);
+                const reveal = setTimeout(() => setRevealed(true), JOURNEY_FILL_MS);
+                const settle = setTimeout(() => setAnimated(null), JOURNEY_FILL_MS + 340);
                 return () => { clearTimeout(reveal); clearTimeout(settle); };
             }, [open, animated]);
 
@@ -4042,31 +4118,33 @@
                         </button>
                     </header>
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-12 pt-6">
-                        <ol className="mx-auto max-w-sm">
+                        <ol className="journey-map mx-auto max-w-sm" style={{ '--journey-fill-duration': JOURNEY_FILL_MS + 'ms' }}>
+                            <li className="journey-start" aria-hidden="true">
+                                <JourneyConnection from={50} to={28} entry complete={count >= 1} fresh={animated === 1} />
+                            </li>
                             {CHALLENGES.map((ch, i) => {
                                 const x = i % 2 === 0 ? 28 : 72;
-                                const nextX = i === JOURNEY_LENGTH - 1 ? 50 : 100 - x;
+                                const isLast = i === JOURNEY_LENGTH - 1;
+                                const destination = i + 2;
                                 const done = i < count;
                                 const active = i === count && revealed;
-                                const path = 'M' + x + ' 0 C' + x + ' 46 ' + nextX + ' 54 ' + nextX + ' 100';
                                 return (
                                     <li key={ch.title} tabIndex={0} aria-current={active ? 'step' : undefined}
                                         className="journey-station rounded-xl" style={{ '--journey-x': x + '%' }}
                                         data-side={x === 28 ? 'left' : 'right'} data-state={done ? 'done' : active ? 'active' : 'locked'}>
-                                        <svg className="journey-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                                            <path className="journey-track" d={path} />
-                                            {done && <path className="journey-fill" pathLength="100" d={path} data-fresh={animated === i + 1 ? '' : undefined} />}
-                                        </svg>
+                                        <JourneyConnection from={x} to={isLast ? 50 : 100 - x}
+                                            complete={isLast ? Boolean(token) : count >= destination} fresh={animated === destination} />
                                         <span className="journey-node" aria-hidden="true" data-fresh={animated === i + 1 ? '' : undefined}>
                                             <Icon name={done ? 'check' : active ? ch.icon : 'lock'} size={20} />
                                         </span>
-                                        <div className={'journey-card relative rounded-xl border bg-app-card p-3 ' + (active ? 'border-app-accent' : 'border-app-border')}>
-                                            <p className={'text-[11px] font-semibold ' + (active ? 'text-app-accent' : 'text-app-textMuted')}>
-                                                {i + 1} · {done ? 'Abgeschlossen' : active ? 'Aktuell' : 'Gesperrt'}
+                                        <div className="journey-card journey-task-card">
+                                            <p className="journey-card-status text-[11px] font-semibold leading-tight text-app-textMuted">
+                                                {done && <Icon name="check" size={12} aria-hidden="true" />}
+                                                <span>{i + 1} · {done ? 'Abgeschlossen' : active ? 'Aktuell' : 'Gesperrt'}</span>
                                             </p>
-                                            <h4 className="mt-0.5 text-sm font-bold leading-snug">{ch.title}</h4>
-                                            <p className="mt-1 text-xs leading-snug text-app-textMuted">{ch.desc}</p>
-                                            {active && progress && <p className="mt-2 text-xs font-bold tabular-nums text-app-accent">
+                                            <h4 className="mt-1 text-sm font-bold leading-tight">{ch.title}</h4>
+                                            <p className="mt-1 text-xs leading-relaxed text-app-textMuted">{ch.desc}</p>
+                                            {active && progress && <p className="journey-card-progress mt-2 text-xs font-semibold tabular-nums">
                                                 {fmt(progress.current, ch.unit === '€' ? 2 : 0)} / {fmt(progress.target, ch.unit === '€' ? 2 : 0)} {ch.unit}
                                             </p>}
                                         </div>
