@@ -4384,16 +4384,17 @@
 
         function PocketActionSheet({ open, onClose, request, onPocketSaved }) {
             const { state, savePocket } = useApp();
-            const [mode, setMode] = useState('');
+            const [submenu, setSubmenu] = useState(null);
             const [error, setError] = useState('');
             const [busy, setBusy] = useState(false);
             const pending = useRef(false);
             const heading = useRef(null);
             const selected = request.id;
+            const mode = submenu?.request === request ? submenu.mode : request.mode;
             const pocket = getPockets(state).find(item => item.id === selected);
             const title = { create: 'Neues Pocket', rename: 'Umbenennen', goal: 'Sparziel bearbeiten',
                 deposit: 'Einzahlen', move: 'Bewegen', more: 'Mehr', images: 'Bild ändern', close: 'Pocket schließen' }[mode];
-            const navigate = next => { setError(''); setMode(next); };
+            const navigate = next => { setError(''); setSubmenu({ request, mode: next }); };
             const close = () => { if (!pending.current) onClose(); };
             const back = () => {
                 if (pending.current) return;
@@ -4404,11 +4405,7 @@
                 onPocketSaved(id);
                 onClose();
             };
-            useLayoutEffect(() => {
-                if (!open) return;
-                setMode(request.mode);
-                setError('');
-            }, [open, request]);
+            useLayoutEffect(() => { if (open) setError(''); }, [open, request]);
             useEffect(() => {
                 if (open) heading.current?.focus({ preventScroll: true });
             }, [open, mode, selected]);
