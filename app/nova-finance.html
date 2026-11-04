@@ -381,21 +381,10 @@
 
         function NovaIconOnly({ size = 28, className = '' }) {
             return (
-                <svg width={size} height={size} viewBox="0 0 200 200" className={className}>
-                    <defs>
-                        <linearGradient id="novaIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stopColor="#A855F7"/>
-                            <stop offset="50%" stopColor="#7C3AED"/>
-                            <stop offset="100%" stopColor="#3B82F6"/>
-                        </linearGradient>
-                        <linearGradient id="novaIconRing" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="#A855F7"/>
-                            <stop offset="100%" stopColor="#3B82F6"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M 40 150 L 40 70 Q 40 40 70 40 L 100 40 L 160 150 L 160 70 Q 160 40 130 40 L 100 40 L 40 150 Z" fill="url(#novaIconGrad)"/>
-                    <ellipse cx="100" cy="105" rx="80" ry="16" fill="none" stroke="url(#novaIconRing)" strokeWidth="8" transform="rotate(-15 100 105)"/>
-                    <path d="M 155 20 L 158 42 L 180 45 L 158 48 L 155 70 L 152 48 L 130 45 L 152 42 Z" fill="white"/>
+                <svg width={size} height={size} viewBox="0 0 100 136" fill="none" stroke="currentColor" strokeWidth="6.7" className={className} aria-hidden="true">
+                    <path d="M3.5 134.5V26.5" />
+                    <path d="M3.5 2L96.5 134" />
+                    <path d="M96.5 1.4V109.6" />
                 </svg>
             );
         }
@@ -2623,7 +2612,7 @@
                                 <HomeAvatar profilePic={profilePic} />
                             </button>
                             <div className="flex items-center gap-2">
-                                <NovaIconOnly size={22} />
+                                <NovaIconOnly size={22} className="shrink-0 text-app-text dark:text-white" />
                                 <p className="text-sm font-bold leading-tight">Nova Finance</p>
                             </div>
                         </div>
