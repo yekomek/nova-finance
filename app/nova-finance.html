@@ -3,64 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#0A0A0B">
+    <meta name="theme-color" content="#0A0A2E">
     <title>Nova · Finance</title>
-    <style>
-        html { background: #e5e7eb; color-scheme: light; }
-        html.dark { background: #000; color-scheme: dark; }
-    </style>
-    <script>
-        const APPEARANCE_KEY = 'nova_appearance_v1';
-        const STORAGE_KEY = 'nova_v23_testdata';
-
-        function readAppearanceRecord() {
-            const saved = JSON.parse(localStorage.getItem(APPEARANCE_KEY));
-            return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-        }
-
-        function storeColorMode(saved, dark) {
-            localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ ...saved, dark }));
-        }
-
-        function readInitialDark() {
-            try {
-                const { dark } = readAppearanceRecord();
-                if (typeof dark === 'boolean') return dark;
-            } catch {}
-            try {
-                return JSON.parse(localStorage.getItem(STORAGE_KEY))?.darkMode !== false;
-            } catch {
-                return true;
-            }
-        }
-
-        const initialDark = readInitialDark();
-        function applyColorMode(dark) {
-            document.documentElement.classList.toggle('dark', dark);
-            document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0a0b' : '#f5f5f7';
-        }
-        applyColorMode(initialDark);
-    </script>
 
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%230A0A2E'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%238B5CF6'/%3E%3Cstop offset='100%25' stop-color='%233B82F6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M 60 140 L 60 75 Q 60 55 80 55 L 105 55 L 140 140 L 140 75 Q 140 55 120 55 L 95 55 L 60 140 Z' fill='url(%23g)'/%3E%3Cellipse cx='100' cy='105' rx='68' ry='13' fill='none' stroke='url(%23g)' stroke-width='6' transform='rotate(-15 100 105)'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        const palette = role => `color-mix(in srgb, var(--nova-${role}) calc(100% * <alpha-value>), transparent)`;
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
                         app: {
-                            bg: palette('bg'), darkBg: palette('bg'),
-                            card: palette('card'), darkCard: palette('card'),
-                            field: palette('field'),
-                            border: palette('line'), darkBorder: palette('line'),
-                            primary: palette('primary'), accent: palette('accent'),
-                            selected: palette('selected'),
-                            text: palette('text'), darkText: palette('text'),
-                            textMuted: palette('muted'), darkTextMuted: palette('muted'),
+                            bg: 'hsl(var(--nova-bg) / <alpha-value>)', darkBg: 'hsl(var(--nova-bg) / <alpha-value>)',
+                            card: 'hsl(var(--nova-card) / <alpha-value>)', darkCard: 'hsl(var(--nova-card) / <alpha-value>)',
+                            field: 'hsl(var(--nova-field) / <alpha-value>)',
+                            border: 'hsl(var(--nova-line) / <alpha-value>)', darkBorder: 'hsl(var(--nova-line) / <alpha-value>)',
+                            primary: 'hsl(var(--nova-primary) / <alpha-value>)', accent: 'hsl(var(--nova-accent) / <alpha-value>)',
+                            selected: 'hsl(var(--nova-selected) / <alpha-value>)',
+                            text: 'hsl(var(--nova-text) / <alpha-value>)', darkText: 'hsl(var(--nova-text) / <alpha-value>)',
+                            textMuted: 'hsl(var(--nova-muted) / <alpha-value>)', darkTextMuted: 'hsl(var(--nova-muted) / <alpha-value>)',
                             green: '#10B981', red: '#EF4444', pink: '#EC4899', purple: '#8B5CF6', amber: '#F59E0B'
                         }
                     },
@@ -77,25 +40,16 @@
         html, body { overscroll-behavior: none; }
         .gpu { transform: translateZ(0); backface-visibility: hidden; }
 
-        @property --nova-light {
-            syntax: "<percentage>";
-            inherits: true;
-            initial-value: 0%;
-        }
         :root {
-            --nova-light: 100%;
-            --nova-bg: color-mix(in srgb, #0a0a0b, #f5f5f7 var(--nova-light));
-            --nova-card: color-mix(in srgb, #141416, #fff var(--nova-light));
-            --nova-field: color-mix(in srgb, #1e1f26, #f6f7f9 var(--nova-light));
-            --nova-line: color-mix(in srgb, #272729, #e5e7eb var(--nova-light));
-            --nova-primary: #2563eb;
-            --nova-accent: color-mix(in srgb, #6ba9fa, #1f58a8 var(--nova-light));
-            --nova-selected: color-mix(in srgb, #202e4b, #ebf3ff var(--nova-light));
-            --nova-text: color-mix(in srgb, #fafafa, #0a0a0b var(--nova-light));
-            --nova-muted: color-mix(in srgb, #a1a6b0, #68707e var(--nova-light));
-            --nova-settings-bg: color-mix(in srgb, #000, #f5f5f7 var(--nova-light));
-            --nova-surround: color-mix(in srgb, #000, #e5e7eb var(--nova-light));
-            --nova-frame: color-mix(in srgb, #1f2937, #111827 var(--nova-light));
+            --nova-bg: 240 4.762% 4.118%;
+            --nova-card: 240 4.762% 8.235%;
+            --nova-field: 216 16% 19%;
+            --nova-line: 216 14% 28%;
+            --nova-primary: 216 72% 39%;
+            --nova-accent: 216 72% 76%;
+            --nova-selected: 216 34% 23%;
+            --nova-text: 216 12% 96%;
+            --nova-muted: 216 12% 72%;
             --motion-quick: 180ms;
             --motion-standard: 280ms;
             --motion-spatial: 360ms;
@@ -103,17 +57,11 @@
             --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
             --motion-exit: cubic-bezier(0.32, 0, 0.67, 1);
         }
-        :root.dark { --nova-light: 0%; }
-        :root { background: var(--nova-surround); }
-        @media (prefers-reduced-motion: no-preference) {
-            :root[data-color-motion] { transition: --nova-light 320ms cubic-bezier(0.25, 0.6, 0.35, 1); }
-        }
-        .appearance-panel :is(button, input):focus-visible { outline: 2px solid var(--nova-accent); outline-offset: 2px; }
         .journey-station { position: relative; min-height: 112px; padding-bottom: 12px; }
         .journey-line { position: absolute; top: 28px; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
         .journey-line path { fill: none; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-        .journey-track { stroke: color-mix(in srgb, var(--nova-muted) 46%, var(--nova-line)); }
-        .journey-fill { stroke: var(--nova-accent); }
+        .journey-track { stroke: color-mix(in srgb, hsl(var(--nova-muted)) 46%, hsl(var(--nova-line))); }
+        .journey-fill { stroke: hsl(var(--nova-accent)); }
         .journey-node {
             position: absolute;
             top: 28px;
@@ -123,16 +71,16 @@
             place-items: center;
             width: 44px;
             height: 44px;
-            border: 1px solid var(--nova-line);
+            border: 1px solid hsl(var(--nova-line));
             border-radius: 14px;
-            background: var(--nova-field);
-            color: var(--nova-muted);
+            background: hsl(var(--nova-field));
+            color: hsl(var(--nova-muted));
         }
         .journey-station[data-side="left"] .journey-card { margin-left: 44%; }
         .journey-station[data-side="right"] .journey-card { margin-right: 44%; }
-        .journey-station[data-state="active"] .journey-node { border-color: var(--nova-accent); background: var(--nova-selected); color: var(--nova-accent); }
+        .journey-station[data-state="active"] .journey-node { border-color: hsl(var(--nova-accent)); background: hsl(var(--nova-selected)); color: hsl(var(--nova-accent)); }
         .journey-station[data-state="done"] .journey-node { background: #146b50; border-color: #146b50; color: white; }
-        .journey-station:focus-visible, .journey-trophy:focus-visible { outline: 2px solid var(--nova-accent); outline-offset: 3px; }
+        .journey-station:focus-visible, .journey-trophy:focus-visible { outline: 2px solid hsl(var(--nova-accent)); outline-offset: 3px; }
         .journey-trophy { width: 60px; height: 60px; border-radius: 18px; }
         .journey-final .journey-card { margin-top: 70px; }
         .journey-fill[data-fresh] { stroke-dasharray: 100; animation: journey-fill 440ms var(--motion-ease) 160ms both; }
@@ -146,23 +94,20 @@
         @media (prefers-reduced-motion: reduce) {
             .journey-fill[data-fresh], :is(.journey-node, .journey-badge)[data-fresh] { animation: none; }
         }
-        .appearance-mode::before {
-            content: '';
-            position: absolute;
-            inset: 4px auto 4px 4px;
-            width: calc(50% - 4px);
-            border: 1px solid color-mix(in srgb, var(--nova-accent) 45%, transparent);
-            border-radius: 12px;
-            background: var(--nova-selected);
-            pointer-events: none;
-            transform: translateX(0);
-            transition: transform 300ms var(--motion-ease);
+        .nova-wallpaper { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .nova-wallpaper img { width: 100%; height: 100%; object-fit: cover; }
+        .nova-wallpaper[data-blur="true"] img { filter: blur(16px); transform: scale(1.15); }
+        .nova-wallpaper-active :is(.home-header, .home-balance, .home-actions, .home-section-title) {
+            background: hsl(var(--nova-card) / 94%);
+            border: 1px solid hsl(var(--nova-line) / 75%);
+            border-radius: 20px;
         }
-        .appearance-mode[data-dark="true"]::before { transform: translateX(100%); }
-        @media (prefers-reduced-motion: reduce) {
-            .appearance-mode::before { transition: none; }
-        }
-        #root :is(input, textarea)::placeholder { color: var(--nova-muted); opacity: 1; }
+        .nova-wallpaper-active :is(.home-header, .home-balance, .home-actions) { padding: 12px; }
+        .nova-wallpaper-active .home-section-title { padding: 8px 12px; }
+        .nova-wallpaper-active .diagram-chart { background: hsl(var(--nova-card) / 94%); margin: 12px; border: 1px solid hsl(var(--nova-line) / 75%); border-radius: 24px; }
+        .nova-wallpaper-active :is(.home-header, .home-balance, .home-actions, .home-section-title, nav) { backdrop-filter: blur(10px); }
+        .appearance-panel :is(button, input):focus-visible { outline: 2px solid hsl(var(--nova-accent)); outline-offset: 2px; }
+        #root :is(input, textarea)::placeholder { color: hsl(var(--nova-muted)); opacity: 1; }
         .pages-slider { display: flex; transition: transform var(--motion-spatial) var(--motion-ease); }
         .pages-slider > .page { flex: 0 0 100%; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; }
 
@@ -199,7 +144,7 @@
         .search-morph[data-open="true"] .search-content { opacity: 1; transform: translateX(0); }
         .motion-chart-slide { transition: transform var(--motion-spatial) var(--motion-ease); }
         .motion-intro {
-            --intro-portrait-size: min(164px, 46vw, 42dvh);
+            --intro-portrait-size: min(176px, 48vw, 42dvh);
             position: absolute;
             inset: 0;
             z-index: 200;
@@ -216,23 +161,14 @@
             color: #fff;
             opacity: 0;
         }
-        .intro-wordmark svg { width: min(140px, 36vw, 32dvh); height: auto; }
-        .intro-monogram path {
-            fill-opacity: 0;
-            stroke: currentColor;
-            stroke-width: 1.4;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            stroke-dasharray: 100;
-            stroke-dashoffset: 100;
-        }
+        .intro-monogram { width: min(120px, 32vw, 24dvh); height: auto; }
         .intro-wordmark span {
-            font-size: clamp(22px, 6vw, 28px);
-            font-weight: 700;
-            letter-spacing: 0.1em;
+            font-size: clamp(18px, 5.2vw, 22px);
+            font-weight: 600;
+            letter-spacing: 0.035em;
             line-height: 1.15;
+            text-align: center;
             opacity: 0;
-            transform: translateX(8px);
         }
         .intro-portrait, .intro-avatar { position: absolute; top: 50%; left: 50%; }
         .intro-portrait {
@@ -257,7 +193,6 @@
         }
         .intro-greeting span { visibility: hidden; }
         @media (prefers-reduced-motion: reduce) {
-            .intro-monogram path { fill-opacity: 1; stroke: none; }
             .intro-greeting { top: 50%; transform: translateY(-50%); }
             .intro-greeting span { visibility: visible; }
         }
@@ -278,15 +213,16 @@
         }
         .motion-sheet { --motion-offset: translateY(32px); }
         .motion-screen { --motion-offset: scale(0.96); }
+        .motion-settings { transition-property: opacity, transform, background-color; }
         .motion-dropdown { --motion-offset: translateY(-6px) scale(0.98); transform-origin: top; }
         .finance-sheet-backdrop { background: rgb(0 0 0 / 44%); backdrop-filter: blur(4px); }
         .finance-sheet {
             --sheet-inset: max(12px, env(safe-area-inset-bottom));
             --sheet-padding: clamp(16px, 5vw, 24px);
-            --sheet-field: var(--nova-field);
-            --sheet-line: var(--nova-line);
-            --sheet-selected: var(--nova-selected);
-            --sheet-selection-text: var(--nova-accent);
+            --sheet-field: hsl(var(--nova-field));
+            --sheet-line: hsl(var(--nova-line));
+            --sheet-selected: hsl(var(--nova-selected));
+            --sheet-selection-text: hsl(var(--nova-accent));
             width: min(calc(100% - 24px), 480px);
             max-height: calc(var(--sheet-viewport, 100dvh) - clamp(32px, var(--sheet-headroom, 17dvh), 132px) - var(--sheet-inset));
             margin-bottom: calc(var(--sheet-inset) + var(--sheet-keyboard-inset, 0px));
@@ -297,6 +233,18 @@
             box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
         }
         .finance-sheet-body { padding: 18px var(--sheet-padding) var(--sheet-padding); }
+        .pocket-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 156px; display: grid; place-items: end start; padding: 16px; border-radius: 20px; background: hsl(var(--nova-field)); }
+        .pocket-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+        .pocket-hero[data-photo]::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent, rgb(0 0 0 / .46)); }
+        .pocket-hero-copy { max-width: 100%; padding: 10px 13px; border-radius: 13px; background: hsl(var(--nova-card) / .88); overflow-wrap: anywhere; }
+        .pocket-hero[data-photo] .pocket-hero-copy { background: rgb(10 12 16 / .76); color: #fff; }
+        .pocket-thumb { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 13px; overflow: hidden; background: hsl(var(--nova-selected)); color: hsl(var(--nova-accent)); }
+        .pocket-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .pocket-ui :is(button, input, select, summary):focus-visible { outline: 2px solid hsl(var(--nova-accent)); outline-offset: 2px; }
+        .pocket-progress { appearance: none; display: block; width: 100%; height: 7px; overflow: hidden; border: 0; border-radius: 999px; background: hsl(var(--nova-field)); }
+        .pocket-progress::-webkit-progress-bar { background: hsl(var(--nova-field)); }
+        .pocket-progress::-webkit-progress-value { border-radius: 999px; background: hsl(var(--nova-accent)); }
+        .pocket-progress::-moz-progress-bar { border-radius: 999px; background: hsl(var(--nova-accent)); }
         .finance-sheet-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
         .finance-sheet-header h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
         .finance-sheet-header p { margin-top: 4px; font-size: 0.8125rem; line-height: 1.4; }
@@ -349,7 +297,7 @@
             padding-block: 10px;
             box-shadow: none;
         }
-        .finance-sheet .finance-action.bg-app-primary { background: var(--nova-primary); }
+        .finance-sheet .finance-action.bg-app-primary { background: hsl(var(--nova-primary)); }
         .finance-sheet .finance-action.bg-app-green { background: #146b50; }
         .finance-sheet .finance-action.bg-app-red { background: #ac3343; }
         .finance-sheet .finance-action.bg-app-pink { background: #a22d64; }
@@ -455,8 +403,8 @@
     <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
 </head>
-<body class="bg-[var(--nova-surround)] flex justify-center items-center min-h-screen">
-    <div id="root" class="w-full max-w-[430px] h-[100dvh] max-h-[900px] bg-app-bg dark:bg-app-darkBg sm:rounded-[44px] shadow-2xl overflow-hidden relative sm:border-[10px] sm:border-[var(--nova-frame)] font-sans text-app-text dark:text-app-darkText"></div>
+<body class="bg-gray-200 dark:bg-black flex justify-center items-center min-h-screen">
+    <div id="root" class="w-full max-w-[430px] h-[100dvh] max-h-[900px] bg-app-bg dark:bg-app-darkBg sm:rounded-[44px] shadow-2xl overflow-hidden relative sm:border-[10px] sm:border-gray-900 dark:sm:border-gray-800 font-sans text-app-text dark:text-app-darkText"></div>
 
     <script type="text/babel" data-presets="react">
         const { useState, useEffect, useLayoutEffect, useRef, useContext, createContext, useCallback, useMemo } = React;
@@ -482,21 +430,10 @@
 
         function NovaIconOnly({ size = 28, className = '' }) {
             return (
-                <svg width={size} height={size} viewBox="0 0 200 200" className={className}>
-                    <defs>
-                        <linearGradient id="novaIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stopColor="#A855F7"/>
-                            <stop offset="50%" stopColor="#7C3AED"/>
-                            <stop offset="100%" stopColor="#3B82F6"/>
-                        </linearGradient>
-                        <linearGradient id="novaIconRing" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="#A855F7"/>
-                            <stop offset="100%" stopColor="#3B82F6"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M 40 150 L 40 70 Q 40 40 70 40 L 100 40 L 160 150 L 160 70 Q 160 40 130 40 L 100 40 L 40 150 Z" fill="url(#novaIconGrad)"/>
-                    <ellipse cx="100" cy="105" rx="80" ry="16" fill="none" stroke="url(#novaIconRing)" strokeWidth="8" transform="rotate(-15 100 105)"/>
-                    <path d="M 155 20 L 158 42 L 180 45 L 158 48 L 155 70 L 152 48 L 130 45 L 152 42 Z" fill="white"/>
+                <svg width={size} height={size} viewBox="0 0 100 136" fill="none" stroke="currentColor" strokeWidth="6.7" className={className} aria-hidden="true">
+                    <path d="M3.5 134.5V26.5" />
+                    <path d="M3.5 2L96.5 134" />
+                    <path d="M96.5 1.4V109.6" />
                 </svg>
             );
         }
@@ -602,16 +539,16 @@
 
                     animate(wordmark, fadeIn, reduced ? 120 : 180);
                     const lettering = animate(wordmark.querySelector('span'), fadeIn, reduced ? 120 : 280, {
-                        delay: reduced ? 0 : 520,
+                        delay: reduced ? 0 : 540,
                     });
-                    const drawings = reduced ? [] : Array.from(wordmark.querySelectorAll('.intro-monogram path'), (path, index) =>
-                        animate(path, [
-                            { strokeDashoffset: 100, fillOpacity: 0, strokeOpacity: 1 },
-                            { strokeDashoffset: 0, fillOpacity: 0, strokeOpacity: 1, offset: 0.76 },
-                            { strokeDashoffset: 0, fillOpacity: 1, strokeOpacity: 0 },
-                        ], 680, { delay: index * 110, easing: 'ease-in-out' })
+                    const segmentOffsets = ['-12px, 8px', '0, -12px', '12px, -8px'];
+                    const assembly = reduced ? [] : Array.from(wordmark.querySelectorAll('.intro-monogram path'), (segment, index) =>
+                        animate(segment, [
+                            { opacity: 0, transform: `translate(${segmentOffsets[index]})` },
+                            { opacity: 1, transform: 'translate(0, 0)' },
+                        ], 580, { delay: index * 90 })
                     );
-                    await Promise.all([lettering, ...drawings].map(animation => animation.finished));
+                    await Promise.all([lettering, ...assembly].map(animation => animation.finished));
                     if (cancelled) return;
                     await delay(reduced ? 120 : 900);
                     if (cancelled) return;
@@ -647,11 +584,14 @@
                     ], 1000, { easing: 'cubic-bezier(0.37, 0.12, 0.42, 1)' }).finished;
                     if (cancelled) return;
 
-                    const photoPop = animate(avatar.querySelector('.intro-photo'), [
-                        { transform: 'scale(0.9)', opacity: 0 },
-                        { transform: 'scale(1.012)', opacity: 1, offset: 0.68 },
-                        { transform: 'scale(1)', opacity: 1 },
-                    ], 380);
+                    const photo = avatar.querySelector('.intro-photo');
+                    animate(photo, fadeIn, 200, { easing: 'ease-out' });
+                    const photoPop = animate(photo, [
+                        { transform: 'scale(0.88)', easing: 'cubic-bezier(0.25, 0, 0.22, 1)' },
+                        { transform: 'scale(1.04)', offset: 0.52, easing: 'ease-in-out' },
+                        { transform: 'scale(0.994)', offset: 0.79, easing: 'ease-in-out' },
+                        { transform: 'scale(1)' },
+                    ], 520, { easing: 'linear' });
                     greetingElement.style.opacity = '1';
                     const letters = Array.from(greetingElement.children);
                     const steps = Math.max(1, letters.length - 1);
@@ -702,11 +642,12 @@
                 <div ref={frameRef} className="motion-intro" aria-hidden="true">
                     <div ref={backdropRef} className="intro-backdrop absolute inset-0" />
                     <div ref={wordmarkRef} className="intro-wordmark">
-                        <svg className="intro-monogram" viewBox="-1 -1 114 122" fill="currentColor" aria-hidden="true">
-                            <path pathLength="100" d="M0 120V0h20l46 56-23 4-19-23v83z" />
-                            <path pathLength="100" d="M46 64l23-4 19 23V0h24v120H92z" />
+                        <svg className="intro-monogram overflow-visible" viewBox="0 0 100 136" fill="none" stroke="currentColor" strokeWidth="6.7" aria-hidden="true">
+                            <path d="M3.5 134.5V26.5" />
+                            <path d="M3.5 2L96.5 134" />
+                            <path d="M96.5 1.4V109.6" />
                         </svg>
-                        <span>ova finance</span>
+                        <span>Nova Finance</span>
                     </div>
                     <div ref={portraitRef} className="intro-portrait" />
                     <div ref={avatarRef} className="intro-avatar w-10 h-10">
@@ -737,9 +678,101 @@
             del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch {} },
         };
 
-
+        const STORAGE_KEY = 'nova_v23_testdata';
         const GRACE_PERIOD_MS = 5 * 60 * 60 * 1000;
         const DEFAULT_AVATAR = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#e2e8f0"/><circle cx="40" cy="31" r="12" fill="#475569"/><path d="M17 70a23 23 0 0 1 46 0" fill="#475569"/></svg>');
+
+        // Appearance is independent of the finance snapshot and its backups.
+        const APPEARANCE_KEY = 'nova_appearance_v1';
+        const THEMES = [
+            { id: 'blue', name: 'Blau', hue: 216, saturation: 72 },
+            { id: 'violet', name: 'Violett', hue: 262, saturation: 58 },
+            { id: 'green', name: 'Grün', hue: 158, saturation: 62 },
+            { id: 'rose', name: 'Rosé', hue: 343, saturation: 58 },
+            { id: 'amber', name: 'Bernstein', hue: 30, saturation: 76 },
+            { id: 'slate', name: 'Schiefer', hue: 215, saturation: 19 },
+        ];
+        const BACKGROUNDS = [
+            { id: 'white', name: 'Weiß', dark: '0 0% 100%', light: '0 0% 100%' },
+            { id: 'black', name: 'Schwarz', dark: '0 0% 0%', light: '0 0% 0%' },
+            { id: 'blue', name: 'Blau', dark: '204 80% 16%', light: '204 57% 91%' },
+            { id: 'green', name: 'Grün', dark: '164 86% 16%', light: '154 39% 91%' },
+            { id: 'violet', name: 'Violett', dark: '261 43% 18%', light: '258 48% 93%' },
+            { id: 'rose', name: 'Rosé', dark: '348 50% 16%', light: '343 62% 93%' },
+            { id: 'amber', name: 'Bernstein', dark: '31 55% 17%', light: '40 70% 91%' },
+            { id: 'slate', name: 'Schiefer', dark: '215 31% 15%', light: '215 23% 90%' },
+        ];
+        const LEGACY_BACKGROUNDS = { '#0F172A': 'slate', '#000000': 'slate', '#064E3B': 'green', '#450A0A': 'rose', '#082F49': 'blue' };
+        const WALLPAPER_LIMIT = 450000;
+
+        function readAppearance() {
+            let saved;
+            try { saved = JSON.parse(localStorage.getItem(APPEARANCE_KEY)); } catch {}
+            const wallpaper = typeof saved?.wallpaper === 'string' && saved.wallpaper.length <= WALLPAPER_LIMIT
+                && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(saved.wallpaper) ? saved.wallpaper : null;
+            const selectedBackground = ['standard', 'color', 'image'].includes(saved?.background)
+                ? saved.background : wallpaper ? 'image' : null;
+            return {
+                theme: THEMES.some(theme => theme.id === saved?.theme) ? saved.theme : null,
+                dark: typeof saved?.dark === 'boolean' ? saved.dark : null,
+                blur: saved?.blur === true,
+                wallpaper,
+                background: selectedBackground === 'image' && !wallpaper ? 'standard' : selectedBackground,
+                color: BACKGROUNDS.some(color => color.id === saved?.color) ? saved.color : 'blue',
+            };
+        }
+
+        function applyAppearance(themeId, dark, background, color) {
+            const { hue, saturation } = THEMES.find(theme => theme.id === themeId) || THEMES[0];
+            const roles = {
+                primary: [saturation, dark ? 31 : 29], accent: [saturation, dark ? 76 : 28],
+            };
+            const root = document.documentElement;
+            root.classList.toggle('dark', dark);
+            root.style.colorScheme = dark ? 'dark' : 'light';
+            root.style.setProperty('--nova-bg', background === 'color'
+                ? (BACKGROUNDS.find(option => option.id === color) || BACKGROUNDS[0])[dark ? 'dark' : 'light']
+                : dark ? '240 4.762% 4.118%' : '240 11.111% 96.471%');
+            root.style.setProperty('--nova-card', dark ? '240 4.762% 8.235%' : '0 0% 100%');
+            root.style.setProperty('--nova-field', dark ? '225 11.764% 13.333%' : '220 20% 97.059%');
+            root.style.setProperty('--nova-line', dark ? '240 3.704% 15.882%' : '220 13.043% 90.98%');
+            root.style.setProperty('--nova-text', dark ? '0 0% 98.039%' : '240 4.762% 4.118%');
+            root.style.setProperty('--nova-muted', dark ? '218 11.4% 64.9%' : '220 9% 46.1%');
+            root.style.setProperty('--nova-selected', dark ? '213 40% 21%' : '214 100% 96%');
+            if (themeId === 'blue') {
+                root.style.setProperty('--nova-primary', '213 94% 60%');
+                root.style.setProperty('--nova-accent', dark ? '213 94% 70%' : '214 69% 39%');
+            } else {
+                Object.entries(roles).forEach(([role, [sat, light]]) => {
+                    root.style.setProperty(`--nova-${role}`, `${hue} ${sat}% ${light}%`);
+                });
+            }
+        }
+
+        async function prepareWallpaper(file, maxSize = 1280, maxLength = WALLPAPER_LIMIT) {
+            if (!file.type.startsWith('image/') || file.size > 15 * 1024 * 1024) throw new Error('Dateiformat oder Größe');
+            const url = URL.createObjectURL(file);
+            try {
+                const image = new Image();
+                image.src = url;
+                await image.decode();
+                const scale = Math.min(1, maxSize / Math.max(image.naturalWidth, image.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                const ctx = canvas.getContext('2d', { alpha: false });
+                ctx.fillStyle = '#f5f5f7';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                for (const quality of [0.83, 0.7, 0.55, 0.4]) {
+                    const encoded = canvas.toDataURL('image/jpeg', quality);
+                    if (encoded.startsWith('data:image/jpeg;base64,') && encoded.length <= maxLength) return encoded;
+                }
+                throw new Error('Bild zu groß');
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
 
         const CAT_ICONS = ['utensils', 'gamepad', 'ticket', 'shoppingBag', 'school', 'savings', 'target', 'flame', 'trophy', 'star', 'calendar', 'check'];
         const CAT_COLORS = ['#EC4899', '#8B5CF6', '#F59E0B', '#10B981', '#F97316', '#3B82F6', '#EF4444', '#06B6D4'];
@@ -997,6 +1030,98 @@
             return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
         }
 
+        const LEGACY_POCKET = 'legacy-savings';
+        const pocketImage = value => typeof value === 'string' && (!value || /^data:image\/jpeg;base64,/i.test(value));
+
+        function validPockets(items) {
+            if (!Array.isArray(items)) return false;
+            const ids = new Set();
+            return items.every(pocket => {
+                if (!pocket || typeof pocket.id !== 'string' || !pocket.id || ids.has(pocket.id)) return false;
+                ids.add(pocket.id);
+                return typeof pocket.name === 'string' && pocket.name.trim()
+                    && Number.isFinite(pocket.balance) && pocket.balance >= 0
+                    && Number.isFinite(pocket.target) && pocket.target >= 0
+                    && typeof pocket.closed === 'boolean' && (!pocket.closed || pocket.balance === 0)
+                    && (pocket.id !== LEGACY_POCKET || pocket.balance === 0)
+                    && pocketImage(pocket.image) && pocketImage(pocket.goalImage)
+                    && Array.isArray(pocket.history) && pocket.history.every(entry =>
+                        entry && typeof entry.id === 'string' && ['deposit', 'in', 'out', 'close'].includes(entry.kind)
+                        && Number.isFinite(entry.amount) && entry.amount > 0 && Number.isFinite(Date.parse(entry.date)));
+            });
+        }
+
+        function getPockets(state) {
+            const items = state.pockets ?? [];
+            const saved = items.find(pocket => pocket.id === LEGACY_POCKET);
+            const goal = state.savingsGoal;
+            const balance = Number.isFinite(goal.current) && goal.current > 0 ? goal.current : 0;
+            const legacy = saved?.closed && balance === 0 ? saved : {
+                id: LEGACY_POCKET, image: '', goalImage: '', history: [], ...saved,
+                name: typeof goal.name === 'string' && goal.name.trim() || 'Sparziel',
+                target: Number.isFinite(goal.target) && goal.target > 0 ? goal.target : 0,
+                balance, closed: false,
+            };
+            return [legacy, ...items.filter(pocket => pocket.id !== LEGACY_POCKET)];
+        }
+
+        function pocketAmount(value) {
+            const input = value.trim().replace(',', '.');
+            if (!/^\d+(?:\.\d{1,2})?$/.test(input)) return null;
+            const amount = Number(input);
+            return Number.isSafeInteger(Math.round(amount * 100)) ? amount : null;
+        }
+
+        function adjustPocketBalance(balance, change) {
+            const cents = Math.round(balance * 100);
+            if (Math.abs(balance * 100 - cents) >= 1e-7 || !Number.isSafeInteger(Math.round(change * 100))) return balance + change;
+            return (cents + Math.round(change * 100)) / 100;
+        }
+
+        function changePocket(state, command) {
+            const { action, id, name, target, image, goalImage, amount, direction } = command;
+            const items = state.pockets ?? [];
+            if (action === 'create') {
+                const pocket = { id, name, target, image: '', goalImage: '', balance: 0, closed: false, history: [] };
+                return { ...state, pockets: [...items, pocket] };
+            }
+            const pocket = getPockets(state).find(item => item.id === id);
+            if (!pocket || pocket.closed) throw new Error('Dieses Pocket ist geschlossen.');
+            let next = pocket;
+            let balance = state.balance;
+            if (action === 'rename') next = { ...pocket, name };
+            if (action === 'goal') next = { ...pocket, target };
+            if (action === 'image') next = { ...pocket, image };
+            if (action === 'goalImage') next = { ...pocket, goalImage };
+            if (action === 'transfer' || action === 'close') {
+                const closing = action === 'close';
+                const outgoing = closing || direction === 'out';
+                const moved = closing ? pocket.balance : amount;
+                if (!Number.isFinite(moved) || moved < 0 || (!closing && moved === 0)) throw new Error('Gib einen gültigen Betrag ein.');
+                if (!closing && moved > (outgoing ? pocket.balance : balance) + 1e-10) {
+                    throw new Error(outgoing ? 'Im Pocket ist zu wenig Guthaben.' : 'Auf dem Hauptkonto ist zu wenig Guthaben.');
+                }
+                const fractional = Math.abs(moved * 100 - Math.round(moved * 100)) >= 1e-7;
+                balance = fractional ? balance + moved : adjustPocketBalance(balance, outgoing ? moved : -moved);
+                const pocketBalance = closing ? 0 : adjustPocketBalance(pocket.balance, outgoing ? -moved : moved);
+                if (!Number.isFinite(balance) || !Number.isFinite(pocketBalance)) throw new Error('Der Betrag ist zu groß.');
+                const entry = { id: uid('move'), amount: moved, kind: closing ? 'close' : direction, date: new Date().toISOString() };
+                next = { ...pocket, balance: pocketBalance, closed: closing, history: moved ? [entry, ...pocket.history] : pocket.history };
+            }
+            const pockets = items.some(item => item.id === id) ? items.map(item => item.id === id ? next : item) : [...items, next];
+            if (id !== LEGACY_POCKET) return { ...state, balance, pockets };
+            // The existing goal remains the only place where its money is stored.
+            return {
+                ...state, balance, pockets: pockets.map(item => item.id === id ? { ...item, balance: 0 } : item),
+                savingsGoal: {
+                    ...state.savingsGoal,
+                    ...(action === 'rename' ? { name: next.name } : {}),
+                    ...(action === 'goal' ? { target: next.target } : {}),
+                    ...(action === 'transfer' || action === 'close' ? { current: next.balance } : {}),
+                },
+            };
+        }
+
         function isValidData(d) {
             if (!d || typeof d !== 'object') return false;
             if (typeof d.balance !== 'number' || !isFinite(d.balance)) return false;
@@ -1004,6 +1129,7 @@
             if (!Array.isArray(d.categories) || d.categories.length === 0) return false;
             if (!d.savingsGoal || typeof d.savingsGoal.target !== 'number') return false;
             if (!Array.isArray(d.wishlist)) return false;
+            if (d.pockets !== undefined && !validPockets(d.pockets)) return false;
             if (!Array.isArray(d.notifications)) d.notifications = [];
             if (typeof d.unreadCount !== 'number') d.unreadCount = 0;
             if (!Array.isArray(d.completedChallenges)) d.completedChallenges = [];
@@ -1043,8 +1169,16 @@
 
         function AppProvider({ children }) {
             const [state, setState] = useState({ ...INITIAL, darkMode: true, ready: false });
-            const [dark, setDark] = useState(initialDark);
-            useLayoutEffect(() => { applyColorMode(dark); }, [dark]);
+            const pocketState = useRef(state);
+            useLayoutEffect(() => { pocketState.current = state; }, [state]);
+            const [appearance, setAppearance] = useState(readAppearance);
+            const appearanceRef = useRef(appearance);
+            const legacyColor = Object.hasOwn(LEGACY_BACKGROUNDS, state.bgColor) ? LEGACY_BACKGROUNDS[state.bgColor] : null;
+            const background = appearance.background ?? (legacyColor ? 'color' : 'standard');
+            const color = appearance.background == null && legacyColor ? legacyColor : appearance.color;
+            const themeId = appearance.theme ?? 'blue';
+            const dark = appearance.dark ?? (state.darkMode !== false);
+            useLayoutEffect(() => { applyAppearance(themeId, dark, background, color); }, [themeId, dark, background, color]);
             const [loadError, setLoadError] = useState(null);
             const persistenceAllowed = useRef(false);
             const [toast, setToast] = useState(null);
@@ -1085,13 +1219,6 @@
                             const parsed = JSON.parse(raw);
                             if (!isValidData(parsed)) throw new Error('Invalid stored data');
                             data = parsed;
-                            // Preserve a legacy mode before the finance save omits darkMode.
-                            if (typeof data.darkMode === 'boolean') {
-                                try {
-                                    const saved = readAppearanceRecord();
-                                    if (typeof saved.dark !== 'boolean') storeColorMode(saved, data.darkMode);
-                                } catch {}
-                            }
                         }
                         if (Array.isArray(data.wishlist)) {
                             data.wishlist = data.wishlist.map(w => ({
@@ -1421,16 +1548,50 @@
                 showToast('Profilbild aktualisiert', 'success');
             }, [showToast, addNotification]);
 
-            const updateColorMode = useCallback(nextDark => {
+            const updateAppearance = useCallback(patch => {
+                const next = { ...appearanceRef.current, ...patch };
                 try {
-                    storeColorMode(readAppearanceRecord(), nextDark);
+                    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
                 } catch {
                     showToast('Darstellung konnte nicht gespeichert werden.', 'error');
-                    return;
+                    return false;
                 }
-                document.documentElement.dataset.colorMotion = '';
-                setDark(nextDark);
+                appearanceRef.current = next;
+                setAppearance(next);
+                return true;
             }, [showToast]);
+
+            const savePocket = useCallback(async command => {
+                const commit = () => {
+                    const current = pocketState.current;
+                    if (!current.ready || !persistenceAllowed.current) return 'Die Finanzdaten sind noch nicht verfügbar.';
+                    const { darkMode, ready, ...persisted } = current;
+                    let next;
+                    try {
+                        next = changePocket(current, command);
+                    } catch (error) {
+                        return error.message;
+                    }
+                    const { darkMode: nextDark, ready: nextReady, ...data } = next;
+                    try {
+                        if (localStorage.getItem(STORAGE_KEY) !== JSON.stringify(persisted)) {
+                            return 'Die Finanzdaten wurden geändert. Lade die App neu und versuche es erneut.';
+                        }
+                        // Both balances and the movement history are written as one snapshot.
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                    } catch {
+                        return 'Das Pocket konnte nicht gespeichert werden. Es wurde kein Betrag verschoben.';
+                    }
+                    ReactDOM.flushSync(() => setState(next));
+                    return '';
+                };
+                try {
+                    return navigator.locks ? await navigator.locks.request(STORAGE_KEY, { ifAvailable: true }, lock =>
+                        lock ? commit() : 'Eine andere Pocket-Änderung wird gerade gespeichert. Versuche es erneut.') : commit();
+                } catch {
+                    return 'Das Pocket konnte nicht gespeichert werden.';
+                }
+            }, []);
 
             const downloadBackup = useCallback(() => {
                 const { darkMode, ready, ...data } = state;
@@ -1450,10 +1611,10 @@
 
             const resetAll = useCallback(() => { setState(s => ({ ...INITIAL, darkMode: s.darkMode, ready: true })); store.del(STORAGE_KEY); showToast('Daten zurückgesetzt', 'info'); }, [showToast]);
             const value = useMemo(() => ({
-                state, dark, updateColorMode, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll, challengeJourney,
+                state, appearance, background, color, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll, challengeJourney,
                 updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, updateGamingLimit, toggleWish, editWish,
-                setWishPriority, applyWishToSavings, celebrate, updateProfile
-            }), [state, dark, updateColorMode, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll, challengeJourney, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile]);
+                setWishPriority, applyWishToSavings, celebrate, updateProfile, savePocket
+            }), [state, appearance, background, color, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, resetAll, challengeJourney, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile, savePocket]);
 
             if (loadError) throw loadError;
             return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
@@ -1814,7 +1975,7 @@
             );
         }
 
-        const ProgressBar = ({ value, max, color = 'var(--nova-primary)', height = 'h-2', delay = 100 }) => {
+        const ProgressBar = ({ value, max, color = 'hsl(var(--nova-primary))', height = 'h-2', delay = 100 }) => {
             const started = useChartAnim(true, delay);
             const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
             return (
@@ -2395,8 +2556,38 @@
             );
         }
 
+        function Wallpaper({ appearance }) {
+            if (!appearance.wallpaper) return null;
+            return (
+                <div className="nova-wallpaper" data-blur={appearance.blur} aria-hidden="true">
+                    <img src={appearance.wallpaper} alt="" />
+                </div>
+            );
+        }
+
         function AppearancePanel({ onClose }) {
-            const { dark, updateColorMode } = useApp();
+            const { appearance, background, color, themeId, dark, updateAppearance } = useApp();
+            const picker = useRef(null);
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState('');
+            const save = patch => setError(updateAppearance(patch) ? '' : 'Darstellung konnte nicht gespeichert werden.');
+
+            async function chooseImage(event) {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file || loading) return;
+                setError('');
+                setLoading(true);
+                try {
+                    const wallpaper = await prepareWallpaper(file);
+                    if (!updateAppearance({ wallpaper, background: 'image' })) setError('Das Bild konnte nicht gespeichert werden.');
+                } catch {
+                    setError('Das Bild konnte nicht geöffnet werden. Wähle ein Bild mit höchstens 15 MB.');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
             return (
                 <section className="appearance-panel min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5 text-app-text" aria-labelledby="appearance-title">
                     <header className="flex items-center justify-between gap-4">
@@ -2405,22 +2596,75 @@
                     </header>
                     <fieldset className="space-y-2">
                         <legend className="text-sm font-semibold">Modus</legend>
-                        <div className="appearance-mode relative grid grid-cols-2 rounded-2xl border border-app-border bg-app-field p-1" data-dark={dark}>
+                        <div className="grid grid-cols-2 gap-2">
                             {[{ dark: false, label: 'Hell', icon: 'sun' }, { dark: true, label: 'Dunkel', icon: 'moon' }].map(mode => (
-                                <button key={mode.label} type="button" aria-pressed={dark === mode.dark} onClick={() => updateColorMode(mode.dark)}
-                                    className={`relative flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold ${dark === mode.dark ? 'text-app-accent' : 'text-app-text'}`}>
+                                <button key={mode.label} type="button" aria-pressed={dark === mode.dark} onClick={() => save({ dark: mode.dark, ...(background === 'color' && ['white', 'black'].includes(color) ? { color: mode.dark ? 'black' : 'white' } : {}) })}
+                                    className={`flex items-center justify-center gap-2 rounded-xl border min-h-[44px] text-sm font-semibold ${dark === mode.dark ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
                                     <Icon name={mode.icon} size={17} />{mode.label}
                                 </button>
                             ))}
                         </div>
                     </fieldset>
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-semibold">Hintergrund</legend>
+                        <div className="grid grid-cols-3 gap-2">
+                            {[
+                                { id: 'standard', name: 'Standard' },
+                                { id: 'color', name: 'Farbe' },
+                                { id: 'image', name: 'Bild' },
+                            ].map(choice => (
+                                <button key={choice.id} type="button" aria-pressed={background === choice.id}
+                                    onClick={() => choice.id === 'image' && !appearance.wallpaper ? picker.current?.click() : save({ background: choice.id })}
+                                    className={`min-h-[44px] rounded-xl border text-xs font-semibold ${background === choice.id ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
+                                    {choice.name}
+                                </button>
+                            ))}
+                        </div>
+                        {background === 'color' && <div className="grid grid-cols-3 gap-2 pt-1">
+                            {BACKGROUNDS.map(option => (
+                                <button key={option.id} type="button" aria-label={`Hintergrundfarbe ${option.name}`} aria-pressed={color === option.id}
+                                    onClick={() => save({ background: 'color', color: option.id, ...(option.id === 'white' || option.id === 'black' ? { dark: option.id === 'black' } : {}) })}
+                                    className={`flex items-center gap-2 rounded-xl border p-2 text-xs font-semibold ${color === option.id ? 'border-app-accent bg-app-selected text-app-accent' : 'border-app-border bg-app-field text-app-text'}`}>
+                                    <span className="w-5 h-5 shrink-0 rounded-full border border-app-border" style={{ backgroundColor: `hsl(${option[dark ? 'dark' : 'light']})` }} />{option.name}
+                                </button>
+                            ))}
+                        </div>}
+                    </fieldset>
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-semibold">Theme-Farbe</legend>
+                        <div className="grid grid-cols-3 gap-2">
+                            {THEMES.map(theme => (
+                                <button key={theme.id} type="button" aria-pressed={themeId === theme.id} onClick={() => save({ theme: theme.id })}
+                                    className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold ${themeId === theme.id ? 'bg-app-selected border-app-accent text-app-accent' : 'bg-app-field border-app-border text-app-text'}`}>
+                                    <span aria-hidden="true" className="w-5 h-5 rounded-full" style={{ backgroundColor: `hsl(${theme.hue} ${theme.saturation}% 48%)` }} />
+                                    {theme.name}
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <div className="space-y-2">
+                        <h4 className="text-sm font-semibold">Hintergrundbild</h4>
+                        {appearance.wallpaper && <div className="appearance-preview relative h-24 rounded-xl overflow-hidden border border-app-border bg-app-bg"><Wallpaper appearance={appearance} /></div>}
+                        <input ref={picker} type="file" accept="image/*" onChange={chooseImage} className="hidden" aria-label="Hintergrundbild" />
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={loading} onClick={() => picker.current?.click()} className="min-h-[44px] px-3 rounded-xl bg-app-primary text-white text-sm font-semibold disabled:opacity-60">
+                                {loading ? 'Bild wird geladen …' : appearance.wallpaper ? 'Bild ändern' : 'Bild auswählen'}
+                            </button>
+                            {appearance.wallpaper && <button type="button" disabled={loading} onClick={() => save({ wallpaper: null, background: 'standard' })} className="min-h-[44px] px-3 rounded-xl bg-app-field text-app-accent text-sm font-semibold disabled:opacity-60">Bild entfernen</button>}
+                        </div>
+                        <label className="flex items-center justify-between gap-3 min-h-[44px] text-sm font-medium">
+                            Hintergrundbild weichzeichnen
+                            <input type="checkbox" checked={appearance.blur} onChange={event => save({ blur: event.target.checked })} className="w-5 h-5 accent-app-primary" />
+                        </label>
+                        {error && <p role="alert" className="text-sm text-app-text">{error}</p>}
+                    </div>
                 </section>
             );
         }
 
         function SettingsPage({ open, onClose, onOpenProfileEdit }) {
             const visible = useMotionPresence(open);
-            const { state, updateProfilePic, downloadBackup, resetAll, showToast, updateBudget, challengeJourney } = useApp();
+            const { state, background, dark, updateProfilePic, downloadBackup, resetAll, showToast, updateBudget, challengeJourney } = useApp();
             const fileInputRef = useRef(null);
             const [showAppearance, setShowAppearance] = useState(false);
             const [showAchievements, setShowAchievements] = useState(false);
@@ -2501,7 +2745,7 @@
                     inert={open ? undefined : ''}
                     className="motion-presence motion-screen motion-settings absolute inset-0 z-[150] flex flex-col overflow-y-auto bg-app-bg"
                     style={{
-                        backgroundColor: 'var(--nova-settings-bg)',
+                        backgroundColor: background === 'standard' && dark ? '#000000' : undefined,
                         transformOrigin: '40px 36px',
                     }}
                 >
@@ -2670,7 +2914,7 @@
                                 <HomeAvatar profilePic={profilePic} />
                             </button>
                             <div className="flex items-center gap-2">
-                                <NovaIconOnly size={22} />
+                                <NovaIconOnly size={22} className="shrink-0 text-app-text dark:text-white" />
                                 <p className="text-sm font-bold leading-tight">Nova Finance</p>
                             </div>
                         </div>
@@ -2819,8 +3063,8 @@
                         })}
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span className="text-3xl font-black text-app-text"><AnimatedExpenseCurrency value={activeCategory ? activeCategory.amount : total} decimals={0} /></span>
-                        <span className="text-xs text-app-textMuted font-medium mt-1">
+                        <span className="text-3xl font-black text-app-text dark:text-white"><AnimatedExpenseCurrency value={activeCategory ? activeCategory.amount : total} decimals={0} /></span>
+                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1">
                             {activeCategory ? activeCategory.name : 'Gesamt'}
                         </span>
                     </div>
@@ -2841,8 +3085,8 @@
                         <path d="M 20 70 A 50 50 0 0 1 120 70" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={started ? C - (pct / 100) * C : C} className="chart-gauge" />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
-                        <span className="text-4xl font-black text-app-text tabular-nums">{animatedPct.toFixed(0)}%</span>
-                        <span className="text-xs text-app-textMuted font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max, 0)} €</span>
+                        <span className="text-4xl font-black text-app-text dark:text-white tabular-nums">{animatedPct.toFixed(0)}%</span>
+                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max, 0)} €</span>
                     </div>
                 </div>
             );
@@ -2859,7 +3103,7 @@
                         <div className="h-full chart-segment" style={{ width: started ? `${incomePct}%` : '0%', backgroundColor: '#10B981' }} />
                         <div className="h-full chart-segment" style={{ width: started ? `${expensePct}%` : '0%', backgroundColor: '#EF4444' }} />
                     </div>
-                    <div className="flex justify-between text-xs font-bold text-app-textMuted">
+                    <div className="flex justify-between text-xs font-bold text-app-textMuted dark:text-gray-400">
                         <span>{Math.round(incomePct)}% Einnahmen</span>
                         <span>{Math.round(expensePct)}% Ausgaben</span>
                     </div>
@@ -2924,15 +3168,15 @@
                 <div className="w-full h-full flex flex-col justify-end pb-4 px-2" onClick={() => setActiveBar(null)}>
                     <div className="relative w-full flex-1 flex items-end justify-between gap-1 mt-6">
                         <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-6 pr-10">
-                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted font-medium relative">
+                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
                                 <span className="absolute right-0 -top-2">{roundedMax} €</span>
                                 <div className="w-full h-px bg-gray-300 dark:bg-white/10" />
                             </div>
-                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted font-medium relative">
+                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
                                 <span className="absolute right-0 -top-2 bg-white dark:bg-app-field px-2 rounded-full shadow-sm">{midVal} €</span>
                                 <div className="w-full h-px bg-gray-300 dark:bg-white/10 border-t border-dashed border-gray-400 dark:border-white/20" />
                             </div>
-                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted font-medium relative">
+                            <div className="flex items-center w-full justify-end text-[10px] text-app-textMuted dark:text-gray-400 font-medium relative">
                                 <span className="absolute right-0 -top-2">0 €</span>
                                 <div className="w-full h-px bg-gray-400 dark:bg-white/20" />
                             </div>
@@ -2949,7 +3193,7 @@
                                             className={`w-full rounded-t-sm rounded-b-none cursor-pointer transition-all duration-300 relative z-10`}
                                             style={{
                                                 height: `${heights[i] || 0}%`,
-                                                background: isSelected ? 'linear-gradient(to bottom, var(--nova-accent), var(--nova-primary))' : 'linear-gradient(to bottom, color-mix(in srgb, var(--nova-accent) 65%, transparent), color-mix(in srgb, var(--nova-primary) 75%, transparent))',
+                                                background: isSelected ? 'linear-gradient(to bottom, hsl(var(--nova-accent)), hsl(var(--nova-primary)))' : 'linear-gradient(to bottom, hsl(var(--nova-accent) / 65%), hsl(var(--nova-primary) / 75%))',
                                                 opacity: isAnySelected && !isSelected ? 0.25 : 1,
                                                 boxShadow: isSelected ? '0 0 16px 4px rgba(59, 130, 246, 0.6)' : 'none',
                                                 transform: isSelected ? 'scaleY(1.02)' : 'scaleY(1)',
@@ -2964,7 +3208,7 @@
 
                     <div className="flex justify-around items-center pt-2 pr-10 pl-2">
                         {buckets.map((b, i) => (
-                            <span key={i} className={`text-[10px] font-medium w-full text-center transition-colors ${activeBar === i ? 'text-app-text font-bold' : 'text-app-textMuted'}`}>{b.label}</span>
+                            <span key={i} className={`text-[10px] font-medium w-full text-center transition-colors ${activeBar === i ? 'text-app-text dark:text-white font-bold' : 'text-app-textMuted dark:text-gray-400'}`}>{b.label}</span>
                         ))}
                     </div>
                 </div>
@@ -3091,7 +3335,7 @@
                     return (
                         <div className="anim-fade-in">
                             <div className="flex items-center justify-between mb-4 px-2">
-                                <h3 className="font-bold text-app-text">
+                                <h3 className="font-bold text-app-text dark:text-white">
                                     {activeCategory ? `Ausgaben: ${activeCategory.name}` : 'Ausgaben im Zeitraum'}
                                 </h3>
                                 <button onClick={() => { setActiveCategory(null); setActiveBar(null); }} className="text-xs text-app-accent bg-app-selected px-3 py-1.5 rounded-full transition-transform">
@@ -3099,7 +3343,7 @@
                                 </button>
                             </div>
                             {selectionTxs.length === 0 ? (
-                                <p className="text-center text-app-textMuted text-sm py-10">Keine Ausgaben gefunden.</p>
+                                <p className="text-center text-app-textMuted dark:text-gray-400 text-sm py-10">Keine Ausgaben gefunden.</p>
                             ) : (
                                 <div className="space-y-3">
                                     {selectionTxs.map(tx => (
@@ -3109,11 +3353,11 @@
                                                     <Icon name={tx.icon || 'shoppingBag'} size={18} />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-app-text truncate">{tx.merchant}</p>
-                                                    <p className="text-[10px] text-app-textMuted mt-0.5">{new Date(tx.date).toLocaleDateString('de-DE')}</p>
+                                                    <p className="text-sm font-bold text-app-text dark:text-white truncate">{tx.merchant}</p>
+                                                    <p className="text-[10px] text-app-textMuted dark:text-gray-400 mt-0.5">{new Date(tx.date).toLocaleDateString('de-DE')}</p>
                                                 </div>
                                             </div>
-                                            <p className="text-sm font-bold text-app-text shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                            <p className="text-sm font-bold text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
                                         </div>
                                     ))}
                                 </div>
@@ -3138,18 +3382,18 @@
                                             <Icon name={cat.icon || 'shoppingBag'} size={24} />
                                         </div>
                                         <div className="text-left">
-                                            <p className="font-bold text-app-text text-base">{cat.name}</p>
-                                            <p className="text-sm text-app-textMuted mt-0.5">{catTxs.length} Transaktion{catTxs.length !== 1 ? 'en' : ''}</p>
+                                            <p className="font-bold text-app-text dark:text-white text-base">{cat.name}</p>
+                                            <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">{catTxs.length} Transaktion{catTxs.length !== 1 ? 'en' : ''}</p>
                                         </div>
                                     </div>
                                     <div className="text-right flex items-center gap-3">
                                         <div>
-                                            <p className="font-bold text-app-text text-base">-{fmt(cat.amount)} €</p>
-                                            <p className="text-sm font-semibold text-app-textMuted mt-0.5">
+                                            <p className="font-bold text-app-text dark:text-white text-base">-{fmt(cat.amount)} €</p>
+                                            <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
                                                 {Math.round((cat.amount / totalCat) * 100)}%
                                             </p>
                                         </div>
-                                        <Icon name={isExpanded ? 'chevUp' : 'chevDown'} size={18} className="text-app-textMuted" />
+                                        <Icon name={isExpanded ? 'chevUp' : 'chevDown'} size={18} className="text-app-textMuted dark:text-gray-400" />
                                     </div>
                                 </button>
 
@@ -3163,13 +3407,13 @@
                                                             <Icon name={tx.icon || 'shoppingBag'} size={14} />
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <p className="text-sm font-semibold text-app-text truncate">{tx.merchant}</p>
-                                                            <p className="text-[10px] text-app-textMuted">
+                                                            <p className="text-sm font-semibold text-app-text dark:text-white truncate">{tx.merchant}</p>
+                                                            <p className="text-[10px] text-app-textMuted dark:text-gray-400">
                                                                 {new Date(tx.date).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                                             </p>
                                                         </div>
                                                     </div>
-                                                    <p className="font-bold text-sm text-app-text shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                                    <p className="font-bold text-sm text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
                                                 </div>
                                             ))}
                                         </div>
@@ -3188,12 +3432,12 @@
                                         <Icon name="arrowUpRight" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text text-base">Genutzt</p>
-                                        <p className="text-sm text-app-textMuted mt-0.5">Ausgaben in diesem Zeitraum</p>
+                                        <p className="font-bold text-app-text dark:text-white text-base">Genutzt</p>
+                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Ausgaben in diesem Zeitraum</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-text text-base">{fmt(filteredExpenses)} €</p>
+                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(filteredExpenses)} €</p>
                                 </div>
                             </div>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 anim-slide-up" style={{ '--enter-delay': '100ms' }}>
@@ -3202,12 +3446,12 @@
                                         <Icon name="check" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text text-base">Übrig</p>
-                                        <p className="text-sm text-app-textMuted mt-0.5">Verbleibendes Budget</p>
+                                        <p className="font-bold text-app-text dark:text-white text-base">Übrig</p>
+                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Verbleibendes Budget</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-text text-base">{fmt(Math.max(0, state.budgetTotal - filteredExpenses))} €</p>
+                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(Math.max(0, state.budgetTotal - filteredExpenses))} €</p>
                                 </div>
                             </div>
                             <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/5 last:border-0 anim-slide-up" style={{ '--enter-delay': '150ms' }}>
@@ -3216,12 +3460,12 @@
                                         <Icon name="target" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text text-base">Budget</p>
-                                        <p className="text-sm text-app-textMuted mt-0.5">Gesetztes Limit</p>
+                                        <p className="font-bold text-app-text dark:text-white text-base">Budget</p>
+                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesetztes Limit</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-app-text text-base">{fmt(state.budgetTotal)} €</p>
+                                    <p className="font-bold text-app-text dark:text-white text-base">{fmt(state.budgetTotal)} €</p>
                                 </div>
                             </div>
                         </>
@@ -3237,13 +3481,13 @@
                                         <Icon name="arrowDownLeft" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text text-base">Einnahmen</p>
-                                        <p className="text-sm text-app-textMuted mt-0.5">Gesamte Einnahmen</p>
+                                        <p className="font-bold text-app-text dark:text-white text-base">Einnahmen</p>
+                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesamte Einnahmen</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <p className="font-bold text-app-green text-base">+{fmt(filteredIncome)} €</p>
-                                    <p className="text-sm font-semibold text-app-textMuted mt-0.5">
+                                    <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
                                         {total > 0 ? Math.round((filteredIncome / total) * 100) : 0}%
                                     </p>
                                 </div>
@@ -3254,13 +3498,13 @@
                                         <Icon name="arrowUpRight" size={24} />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-app-text text-base">Ausgaben</p>
-                                        <p className="text-sm text-app-textMuted mt-0.5">Gesamte Ausgaben</p>
+                                        <p className="font-bold text-app-text dark:text-white text-base">Ausgaben</p>
+                                        <p className="text-sm text-app-textMuted dark:text-gray-400 mt-0.5">Gesamte Ausgaben</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <p className="font-bold text-app-red text-base">-{fmt(filteredExpenses)} €</p>
-                                    <p className="text-sm font-semibold text-app-textMuted mt-0.5">
+                                    <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mt-0.5">
                                         {total > 0 ? Math.round((filteredExpenses / total) * 100) : 0}%
                                     </p>
                                 </div>
@@ -3276,10 +3520,10 @@
                     <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
                         <div className="diagram-chart flex flex-col pt-[90px] pb-6 relative">
                             <div className="text-center mb-4 px-5">
-                                <p className="text-sm font-semibold text-app-textMuted mb-1">
+                                <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mb-1">
                                     {chartIndex === 0 ? "Eingenommen" : "Ausgegeben"}
                                 </p>
-                                <h2 className="text-5xl font-black text-app-text tracking-tight">
+                                <h2 className="text-5xl font-black text-app-text dark:text-white tracking-tight">
                                     {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
                                 </h2>
                             </div>
@@ -3287,7 +3531,7 @@
                             <div className="flex justify-center mb-6 relative z-50">
                                 <button
                                     onClick={() => setShowFilterMenu(!showFilterMenu)}
-                                    className="flex items-center gap-2 bg-white dark:bg-app-field border border-app-border text-app-text px-5 py-2.5 rounded-full font-semibold text-sm transition-all shadow-sm"
+                                    className="flex items-center gap-2 bg-white dark:bg-app-field border border-app-border text-app-text dark:text-white px-5 py-2.5 rounded-full font-semibold text-sm transition-all shadow-sm"
                                 >
                                     {timeFilter === 'week' ? 'Diese Woche' : timeFilter === 'month' ? 'Dieser Monat' : 'Dieses Jahr'}
                                     <Icon name="chevDown" size={16} className={`transition-transform ${showFilterMenu ? 'rotate-180' : ''}`} />
@@ -3305,7 +3549,7 @@
                                                 <button
                                                     key={opt.id}
                                                     onClick={() => { setTimeFilter(opt.id); setShowFilterMenu(false); }}
-                                                    className={`px-4 py-3 text-sm font-semibold text-left transition-colors ${timeFilter === opt.id ? 'text-app-accent bg-app-selected' : 'text-app-text hover:bg-app-field'}`}
+                                                    className={`px-4 py-3 text-sm font-semibold text-left transition-colors ${timeFilter === opt.id ? 'text-app-accent bg-app-selected' : 'text-app-text dark:text-white hover:bg-app-field'}`}
                                                 >
                                                     {opt.label}
                                                 </button>
@@ -3347,11 +3591,11 @@
 
                             <div className="bg-app-card rounded-t-[32px] w-full px-4 pt-6 pb-32 min-h-[400px] flex flex-col border-t border-app-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] dark:shadow-none">
                                 <div className="relative flex items-center mb-4 h-10">
-                                    <h3 aria-hidden={isSearchOpen} className="search-heading text-lg font-bold text-app-text">
+                                    <h3 aria-hidden={isSearchOpen} className="search-heading text-lg font-bold text-app-text dark:text-white">
                                         {activeCategory || activeBar !== null ? 'Details' : 'Kategorien'}
                                     </h3>
                                     
-                                    <div data-open={isSearchOpen} className="search-morph absolute right-0 flex items-center border bg-app-field [--search-border:var(--nova-line)] data-[open=true]:focus-within:ring-2 data-[open=true]:focus-within:ring-app-primary">
+                                    <div data-open={isSearchOpen} className="search-morph absolute right-0 flex items-center border bg-gray-100 dark:bg-app-field [--search-border:#E5E7EB] dark:[--search-border:rgba(255,255,255,0.1)] data-[open=true]:focus-within:ring-2 data-[open=true]:focus-within:ring-app-primary">
                                         <input
                                             ref={searchInput}
                                             type="text"
@@ -3362,13 +3606,13 @@
                                             placeholder="Suchen..."
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            className={`search-content w-full min-w-0 bg-transparent text-app-text text-sm py-2 pl-10 outline-none ${searchQuery ? 'pr-20' : 'pr-10'} ${isSearchOpen ? '' : 'pointer-events-none'}`}
+                                            className={`search-content w-full min-w-0 bg-transparent text-app-text dark:text-white text-sm py-2 pl-10 outline-none ${searchQuery ? 'pr-20' : 'pr-10'} ${isSearchOpen ? '' : 'pointer-events-none'}`}
                                         />
-                                        <Icon name="search" size={18} className={`search-lens pointer-events-none absolute top-1/2 ${isSearchOpen ? 'text-app-textMuted' : 'text-app-text'}`} />
+                                        <Icon name="search" size={18} className={`search-lens pointer-events-none absolute top-1/2 ${isSearchOpen ? 'text-app-textMuted dark:text-gray-400' : 'text-app-text dark:text-white'}`} />
                                         {searchQuery && isSearchOpen && (
                                             <button 
                                                 onClick={() => setSearchQuery('')} 
-                                                className="absolute right-12 top-1/2 -translate-y-1/2 text-app-textMuted bg-gray-200 dark:bg-app-field rounded-full p-1"
+                                                className="absolute right-12 top-1/2 -translate-y-1/2 text-app-textMuted dark:text-gray-400 bg-gray-200 dark:bg-app-field rounded-full p-1"
                                             >
                                                 <Icon name="x" size={12} />
                                             </button>
@@ -3382,7 +3626,7 @@
                                             onClick={toggleSearch}
                                             className="absolute -right-px w-10 h-10 rounded-full flex items-center justify-center"
                                         >
-                                            <Icon name="x" size={18} className="search-content text-app-textMuted" />
+                                            <Icon name="x" size={18} className="search-content text-app-textMuted dark:text-gray-400" />
                                         </button>
                                     </div>
                                 </div>
@@ -3395,7 +3639,7 @@
                                     {resultsVisible && (
                                         <div data-open={!!searchQuery} inert={searchQuery ? undefined : ''} className="motion-presence col-start-1 row-start-1 flex flex-col gap-3">
                                             {displayedResults.length === 0 ? (
-                                                <p className="text-center text-app-textMuted text-sm py-10">Keine Transaktionen gefunden.</p>
+                                                <p className="text-center text-app-textMuted dark:text-gray-400 text-sm py-10">Keine Transaktionen gefunden.</p>
                                             ) : (
                                                 displayedResults.map(tx => (
                                                     <div key={tx.id} className="flex items-center justify-between bg-app-field p-3 rounded-xl border border-gray-200 dark:border-white/5">
@@ -3404,11 +3648,11 @@
                                                                 <Icon name={tx.icon || 'shoppingBag'} size={18} />
                                                             </div>
                                                             <div className="min-w-0">
-                                                                <p className="text-sm font-bold text-app-text truncate">{tx.merchant}</p>
-                                                                <p className="text-[10px] text-app-textMuted mt-0.5">{tx.category} · {new Date(tx.date).toLocaleDateString('de-DE')}</p>
+                                                                <p className="text-sm font-bold text-app-text dark:text-white truncate">{tx.merchant}</p>
+                                                                <p className="text-[10px] text-app-textMuted dark:text-gray-400 mt-0.5">{tx.category} · {new Date(tx.date).toLocaleDateString('de-DE')}</p>
                                                             </div>
                                                         </div>
-                                                        <p className="text-sm font-bold text-app-text shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                                        <p className="text-sm font-bold text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
                                                     </div>
                                                 ))
                                             )}
@@ -3426,7 +3670,7 @@
             return (
                 <div className="flex flex-col items-center justify-center text-center py-8">
                     <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center text-app-textMuted dark:text-app-darkTextMuted mb-3"><Icon name={icon} size={22} /></div>
-                    <p className="text-sm font-semibold mb-1 text-app-text">{title}</p><p className="text-xs text-app-textMuted max-w-[240px]">{text}</p>
+                    <p className="text-sm font-semibold mb-1 text-app-text dark:text-white">{title}</p><p className="text-xs text-app-textMuted dark:text-gray-400 max-w-[240px]">{text}</p>
                 </div>
             );
         }
@@ -3511,7 +3755,7 @@
                                             {showSortMenu && <div className="fixed inset-0 z-30" onClick={() => setShowSortMenu(false)} />}
                                             <div data-open={showSortMenu} inert={showSortMenu ? undefined : ''} className="motion-presence motion-dropdown absolute right-0 top-full mt-1 bg-white dark:bg-app-field border border-app-border dark:border-white/10 rounded-xl shadow-xl overflow-hidden z-40 min-w-[130px]">
                                                 {Object.entries(sortLabels).map(([key, label]) => (
-                                                    <button key={key} onClick={() => { setSortMode(key); setShowSortMenu(false); }} className={`w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors ${sortMode === key ? 'text-app-accent bg-app-selected' : 'text-app-text hover:bg-app-field'}`}>{label}</button>
+                                                    <button key={key} onClick={() => { setSortMode(key); setShowSortMenu(false); }} className={`w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors ${sortMode === key ? 'text-app-accent bg-app-selected' : 'text-app-text dark:text-white hover:bg-app-field'}`}>{label}</button>
                                                 ))}
                                             </div>
                                         </>
@@ -3922,28 +4166,238 @@
             );
         }
 
+        const pocketFieldClass = 'min-h-[44px] w-full rounded-xl border border-app-border bg-app-field px-3 py-2 text-sm text-app-text';
+        const pocketButtonClass = 'min-h-[44px] rounded-xl bg-app-field px-3 py-2 text-sm font-semibold text-app-text';
+        const pocketPrimaryClass = 'finance-action min-h-[44px] rounded-xl bg-app-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50';
+        const pocketRowClass = 'flex min-h-[56px] w-full items-center gap-3 px-3 py-2 text-left text-app-text hover:bg-app-field';
+
+        function PocketThumb({ pocket }) {
+            return <span className="pocket-thumb" aria-hidden="true">
+                {pocket.image ? <img src={pocket.image} alt="" /> : <Icon name={pocket.target ? 'target' : 'savings'} size={20} />}
+            </span>;
+        }
+
+        function PocketEditor({ mode, pocket, busy, submit }) {
+            const { state } = useApp();
+            const [name, setName] = useState(mode === 'rename' ? pocket.name : '');
+            const [amount, setAmount] = useState(mode === 'goal' && pocket.target ? String(pocket.target).replace('.', ',') : '');
+            const [direction, setDirection] = useState('out');
+            const money = mode === 'deposit' || mode === 'move';
+            const target = mode === 'create' || mode === 'goal';
+            const named = mode === 'create' || mode === 'rename';
+            const parsed = amount ? pocketAmount(amount) : null;
+            const invalid = (named && !name.trim()) || (money && !(parsed > 0)) || (target && amount !== '' && parsed === null);
+            const incoming = mode === 'deposit' || direction === 'in';
+            const available = incoming ? state.balance : pocket?.balance;
+            const submitForm = event => {
+                event.preventDefault();
+                if (invalid || busy) return;
+                if (money) submit({ action: 'transfer', amount: parsed, direction: mode === 'deposit' ? 'deposit' : direction });
+                else submit({ action: mode, name: name.trim(), target: parsed ?? 0 });
+            };
+            return (
+                <form className="space-y-3" onSubmit={submitForm}>
+                    {named && <label className="block text-sm font-semibold">Pocket-Name
+                        <input className={pocketFieldClass + ' mt-1'} value={name} maxLength={60} onChange={e => setName(e.target.value)} required />
+                    </label>}
+                    {mode === 'move' && <label className="block text-sm font-semibold">Richtung
+                        <select className={pocketFieldClass + ' mt-1'} value={direction} onChange={e => setDirection(e.target.value)}>
+                            <option value="out">Pocket → Hauptkonto</option>
+                            <option value="in">Hauptkonto → Pocket</option>
+                        </select>
+                    </label>}
+                    {money && <p className="text-xs text-app-textMuted">
+                        {mode === 'deposit' ? 'Vom Hauptkonto in dieses Pocket. ' : ''}Verfügbar: {fmt(available)} €
+                    </p>}
+                    {(money || target) && <label className="block text-sm font-semibold">
+                        {target ? 'Zielbetrag (optional, €)' : 'Betrag (€)'}
+                        <input className={pocketFieldClass + ' mt-1'} value={amount} inputMode="decimal" maxLength={16}
+                            placeholder="0,00" onChange={e => setAmount(e.target.value)} required={money} />
+                    </label>}
+                    <button className={pocketPrimaryClass + ' w-full'} disabled={invalid || busy} type="submit">
+                        {mode === 'create' ? 'Pocket anlegen' : money ? (mode === 'deposit' ? 'Einzahlung bestätigen' : 'Bewegung bestätigen') : 'Speichern'}
+                    </button>
+                </form>
+            );
+        }
+
+        const pocketEntryLabels = {
+            deposit: 'Einzahlung vom Hauptkonto', in: 'Vom Hauptkonto verschoben',
+            out: 'Zum Hauptkonto verschoben', close: 'Bei Schließung zurückgebucht',
+        };
+        const pocketDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+
+        function PocketPanel({ open, onClose, onWishlist, onLegacyGoal }) {
+            const { state, savePocket } = useApp();
+            const [selected, setSelected] = useState(null);
+            const [mode, setMode] = useState('');
+            const [error, setError] = useState('');
+            const [busy, setBusy] = useState(false);
+            const pending = useRef(false);
+            const heading = useRef(null);
+            const items = getPockets(state);
+            const active = items.filter(item => !item.closed);
+            const archived = items.filter(item => item.closed);
+            const pocket = items.find(item => item.id === selected);
+            const title = { create: 'Neues Pocket', rename: 'Umbenennen', goal: 'Sparziel bearbeiten',
+                deposit: 'Einzahlen', move: 'Bewegen', more: 'Mehr', images: 'Bild ändern', close: 'Pocket schließen' }[mode];
+            const navigate = (next = '', id = selected) => { setError(''); setMode(next); setSelected(id); };
+            const close = () => { if (!pending.current) { navigate('', null); onClose(); } };
+            const back = () => { if (!pending.current) navigate('', mode ? selected : null); };
+            const showLegacy = action => { close(); action(); };
+            useEffect(() => {
+                if (open) heading.current?.focus({ preventScroll: true });
+            }, [open, mode, selected]);
+
+            async function commit(command) {
+                if (pending.current) return;
+                pending.current = true;
+                setBusy(true);
+                setError('');
+                const id = command.action === 'create' ? uid('pocket') : selected;
+                try {
+                    const result = await savePocket({ ...command, id });
+                    if (result) setError(result);
+                    else navigate('', command.action === 'close' ? null : id);
+                } finally {
+                    pending.current = false;
+                    setBusy(false);
+                }
+            }
+
+            async function chooseImage(event, action) {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file || pending.current) return;
+                pending.current = true;
+                setBusy(true);
+                setError('');
+                try {
+                    const image = await prepareWallpaper(file, 640, 140_000);
+                    const result = await savePocket({ action, id: selected, [action]: image });
+                    if (result) setError(result);
+                    else navigate();
+                } catch {
+                    setError('Das Bild konnte nicht geladen werden. Wähle eine gültige Bilddatei.');
+                } finally {
+                    pending.current = false;
+                    setBusy(false);
+                }
+            }
+
+            return (
+                <Modal open={open} onClose={close} financeTitle="Pocket">
+                    <div className="finance-sheet-body pocket-ui space-y-4" onTouchStart={e => e.stopPropagation()}
+                        onTouchEnd={e => e.stopPropagation()} onKeyDown={e => {
+                        if (e.key === 'Escape') { e.stopPropagation(); if (mode || pocket) back(); else close(); }
+                    }}>
+                        <header className="finance-sheet-header items-center">
+                            <h3 ref={heading} tabIndex={-1} className="focus:outline-none">Pocket</h3>
+                            <button type="button" onClick={close} aria-label="Pocket-Ansicht schließen" className="finance-sheet-close text-app-textMuted">
+                                <Icon name="x" size={18} />
+                            </button>
+                        </header>
+                        {(mode || pocket) && <button type="button" className={pocketButtonClass} disabled={busy} onClick={back}>← {mode ? 'Zurück' : 'Konto / Pocket'}</button>}
+                        {title && <h4 className="text-lg font-bold">{title}</h4>}
+                        {error && <p role="alert" className="rounded-xl bg-app-field p-3 text-sm font-semibold text-app-text">{error}</p>}
+                        {!mode && !pocket && <>
+                            <div className="flex items-center justify-between gap-2">
+                                <h4 className="text-lg font-bold">Konto / Pocket</h4>
+                                <button type="button" className={pocketPrimaryClass} onClick={() => navigate('create')}>+ Neu</button>
+                            </div>
+                            <p className="flex justify-between gap-2 text-sm text-app-textMuted"><span>Hauptkonto</span><span className="tabular-nums">{fmt(state.balance)} €</span></p>
+                            <div className="overflow-hidden rounded-2xl border border-app-border divide-y divide-app-border">
+                                {active.length === 0 && <p className="p-4 text-sm text-app-textMuted">Lege dein erstes Pocket an.</p>}
+                                {active.map(item => <button key={item.id} type="button" className={pocketRowClass} onClick={() => navigate('', item.id)}>
+                                    <PocketThumb pocket={item} />
+                                    <span className="min-w-0 flex-1 break-words text-sm font-semibold">{item.name}
+                                        {item.target > 0 && <small className="block font-normal text-app-textMuted">Ziel · {fmt(item.target)} €</small>}
+                                    </span>
+                                    <span className="shrink-0 text-sm font-bold tabular-nums">{fmt(item.balance)} €</span>
+                                </button>)}
+                            </div>
+                            {archived.length > 0 && <details className="rounded-xl border border-app-border p-2">
+                                <summary className="cursor-pointer p-2 text-sm font-semibold">Geschlossene Pockets</summary>
+                                {archived.map(item => <button key={item.id} type="button" className={pocketRowClass} onClick={() => navigate('', item.id)}>
+                                    <PocketThumb pocket={item} /><span className="min-w-0 break-words text-sm font-semibold">{item.name}</span>
+                                </button>)}
+                            </details>}
+                            <div className="flex flex-wrap gap-x-4 border-t border-app-border pt-2 text-xs font-semibold text-app-textMuted">
+                                <button className="min-h-[44px] underline underline-offset-4" onClick={() => showLegacy(onWishlist)}>Wunschliste</button>
+                                <button className="min-h-[44px] underline underline-offset-4" onClick={() => showLegacy(onLegacyGoal)}>Bisheriges Sparziel verwalten</button>
+                            </div>
+                        </>}
+                        {!mode && pocket && <>
+                            <div className="pocket-hero" data-photo={pocket.image ? '' : undefined}>
+                                {pocket.image && <img src={pocket.image} alt="" />}
+                                <div className="pocket-hero-copy">
+                                    <h4 className="text-sm font-semibold">{pocket.name}</h4>
+                                    <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{fmt(pocket.balance)} €</p>
+                                    {pocket.closed && <p className="mt-1 text-xs">Geschlossen</p>}
+                                </div>
+                            </div>
+                            {!pocket.closed && <div className="grid grid-cols-3 gap-2">
+                                {[['deposit', 'plus', 'Einzahlen'], ['move', 'arrowUpRight', 'Bewegen'], ['more', '', 'Mehr']].map(([key, icon, label]) =>
+                                    <button key={key} type="button" className={pocketButtonClass + ' grid place-items-center gap-1 px-1'} onClick={() => navigate(key)}>
+                                        {icon ? <Icon name={icon} size={17} /> : <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>}
+                                        {label}
+                                    </button>
+                                )}
+                            </div>}
+                            <section className="rounded-2xl border border-app-border p-3" aria-label="Sparziel">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h5 className="text-sm font-bold">Sparziel</h5>
+                                    {!pocket.closed && <button type="button" className="min-h-[44px] px-1 text-xs font-semibold text-app-accent" onClick={() => navigate('goal')}>
+                                        {pocket.target ? 'Ziel bearbeiten' : 'Ziel setzen'}
+                                    </button>}
+                                </div>
+                                {pocket.target > 0 ? <>
+                                    {pocket.goalImage && <img className="my-2 h-24 w-full rounded-xl object-cover" src={pocket.goalImage} alt="" />}
+                                    <p className="mb-2 text-sm tabular-nums">{fmt(pocket.balance)} € von {fmt(pocket.target)} €</p>
+                                    <progress className="pocket-progress" aria-label="Sparfortschritt" max={pocket.target} value={Math.min(pocket.balance, pocket.target)} />
+                                </> : <p className="text-xs text-app-textMuted">Kein Zielbetrag festgelegt.</p>}
+                            </section>
+                            <section aria-label="Pocket-Verlauf">
+                                <h5 className="mb-2 text-sm font-bold">Verlauf</h5>
+                                {pocket.history.length ? <ul className="divide-y divide-app-border rounded-2xl border border-app-border px-3">
+                                    {pocket.history.map(entry => <li key={entry.id} className="flex justify-between gap-2 py-3 text-sm">
+                                        <span><span>{pocketEntryLabels[entry.kind]}</span><time className="block text-xs text-app-textMuted" dateTime={entry.date}>{pocketDate.format(new Date(entry.date))}</time></span>
+                                        <span className="shrink-0 font-semibold tabular-nums">{entry.kind === 'out' || entry.kind === 'close' ? '−' : '+'}{fmt(entry.amount)} €</span>
+                                    </li>)}
+                                </ul> : <p className="text-xs text-app-textMuted">Noch keine Pocket-Bewegungen.</p>}
+                            </section>
+                        </>}
+                        {['create', 'rename', 'goal', 'deposit', 'move'].includes(mode) &&
+                            <PocketEditor key={mode} mode={mode} pocket={pocket} busy={busy} submit={commit} />}
+                        {mode === 'more' && <div className="grid gap-2">
+                            <button className={pocketButtonClass} onClick={() => navigate('images')}>Bild ändern</button>
+                            <button className={pocketButtonClass} onClick={() => navigate('rename')}>Umbenennen</button>
+                            <button className={pocketButtonClass} onClick={() => navigate('close')}>Pocket schließen</button>
+                        </div>}
+                        {mode === 'images' && <div className="grid gap-3">
+                            <label className="block text-sm font-semibold">Pocket-Bild<input type="file" accept="image/*" disabled={busy} className={pocketFieldClass + ' mt-1'} onChange={e => chooseImage(e, 'image')} /></label>
+                            {pocket.target > 0 && <label className="block text-sm font-semibold">Sparziel-Bild<input type="file" accept="image/*" disabled={busy} className={pocketFieldClass + ' mt-1'} onChange={e => chooseImage(e, 'goalImage')} /></label>}
+                        </div>}
+                        {mode === 'close' && <>
+                            <p className="text-sm text-app-textMuted">„{pocket.name}“ schließen? {fmt(pocket.balance)} € werden dem Hauptkonto gutgeschrieben. Der Verlauf bleibt im geschlossenen Pocket verfügbar.</p>
+                            <button type="button" className={pocketPrimaryClass + ' w-full'} disabled={busy} onClick={() => commit({ action: 'close' })}>Schließung bestätigen</button>
+                        </>}
+                    </div>
+                </Modal>
+            );
+        }
+
         function WidgetsPage() {
             const { state, challengeJourney: { journey, start } } = useApp();
             const [showWishlist, setShowWishlist] = useState(false);
             const [showSavings, setShowSavings] = useState(false);
+            const [showPocket, setShowPocket] = useState(false);
             const [showMap, setShowMap] = useState(false);
             const [showEditWeekly, setShowEditWeekly] = useState(false);
             const [showEditGaming, setShowEditGaming] = useState(false);
             
-            const { savingsGoal, wishlist, totalExpenses, categories } = state;
             const completedCount = journey?.completed ?? 0;
             const activeChallenge = CHALLENGES[completedCount];
-
-            const savingsPct = savingsGoal.target > 0 ? Math.min((savingsGoal.current / savingsGoal.target) * 100, 100) : 0;
-            const savingsPctAnim = useAnimatedPercent({ value: savingsPct, duration: 800 });
-            
-            const activeWishlist = wishlist.filter(w => !w.completed);
-            const wishlistTotal = activeWishlist.reduce((s, w) => s + w.amount, 0);
-
-            const wishOfMonth = useMemo(() => {
-                const active = state.wishlist.filter(w => !w.completed);
-                return active.find(w => w.priority) || null;
-            }, [state.wishlist]);
 
             const now = new Date();
             const day = now.getDay() || 7;
@@ -4000,58 +4454,18 @@
                             <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-app-accent">Reise ansehen <Icon name="chevronRight" size={14} /></span>
                         </span>
                     </button>
-                    <h2 className="text-base font-bold mb-3 px-1">Deine Ziele</h2>
-
-                    <Card className="p-5 mb-4 cursor-pointer transition-transform" delay={140} onClick={() => setShowWishlist(true)}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-2"><Icon name="star" size={16} className="text-app-amber" /><span className="text-sm font-bold">Wunschliste</span></div>
-                            <div className="flex items-center gap-2">
-                                {activeWishlist.length > 0 && <span className="text-[10px] font-bold text-app-textMuted dark:text-app-darkTextMuted tabular-nums">{fmt(wishlistTotal, 0)} €</span>}
-                            </div>
-                        </div>
-                        {wishOfMonth && (
-                            <div className="flex items-center gap-1.5 mb-3 bg-amber-500/10 rounded-lg px-2 py-1">
-                                <Icon name="star" size={10} className="text-amber-500 fill-amber-500" />
-                                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">Wunsch des Monats: {wishOfMonth.name}</span>
-                            </div>
-                        )}
-                        {activeWishlist.length === 0 ? (
-                            <p className="text-xs text-app-textMuted dark:text-app-darkTextMuted italic text-center py-2">Keine offenen Wünsche</p>
-                        ) : (
-                            <div className="flex flex-col gap-2.5">
-                                {activeWishlist.slice(0, 4).map((w, i) => {
-                                    const progress = Math.min(100, (state.balance / w.amount) * 100);
-                                    return (
-                                        <div key={w.id} className="anim-slide-up" style={{ '--enter-delay': `${i * 60}ms` }}>
-                                            <div className="flex justify-between items-center mb-1">
-                                                <div className="flex items-center gap-1.5 min-w-0">
-                                                    {w.priority && <Icon name="star" size={10} className="text-amber-500 fill-amber-500 shrink-0" />}
-                                                    <span className="text-xs font-medium truncate">{w.name}</span>
-                                                </div>
-                                                <span className="text-sm font-bold tabular-nums shrink-0 ml-2">{fmt(w.amount, 0)} €</span>
-                                            </div>
-                                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1 overflow-hidden">
-                                                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, backgroundColor: progress >= 100 ? '#10B981' : progress >= 50 ? '#F59E0B' : '#3B82F6' }} />
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                                {activeWishlist.length > 4 && (<button onClick={() => setShowWishlist(true)} className="text-[11px] font-bold text-app-amber mt-1">Alle {activeWishlist.length} anzeigen</button>)}
-                            </div>
-                        )}
-                    </Card>
-
-                    <Card className="p-5 mb-4" delay={180}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-2"><Icon name="target" size={16} className="text-app-pink" /><span className="text-sm font-bold">Sparziel</span></div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-app-pink tabular-nums">{savingsPctAnim.toFixed(0)} %</span>
-                                <button onClick={() => setShowSavings(true)} className="p-1 text-app-textMuted hover:text-app-pink transition-colors"><Icon name="pencil" size={14} /></button>
-                            </div>
-                        </div>
-                        <div className="flex items-end justify-between mb-3"><span className="text-xs text-app-textMuted dark:text-app-darkTextMuted">{savingsGoal.name}</span><span className="text-sm font-black"><AnimatedCurrency value={savingsGoal.current} decimals={0} /><span className="text-app-textMuted dark:text-app-darkTextMuted font-semibold"> / {savingsGoal.target} €</span></span></div>
-                        <ProgressBar value={savingsGoal.current} max={savingsGoal.target} color="#EC4899" height="h-3" delay={220} />
-                    </Card>
+                    <section className="pocket-ui mb-4" aria-labelledby="widgets-pocket-title">
+                        <h2 id="widgets-pocket-title" className="mb-3 px-1 text-base font-bold">Pocket</h2>
+                        <button type="button" onClick={() => setShowPocket(true)}
+                            className="flex w-full items-center gap-3 rounded-3xl border border-app-border bg-app-card p-4 text-left text-app-text transition-transform">
+                            <span className="pocket-thumb"><Icon name="savings" size={22} /></span>
+                            <span className="flex-1">
+                                <span className="block text-sm font-bold">Konto / Pocket</span>
+                                <span className="block text-xs text-app-textMuted">Geld zurücklegen und Sparziele verwalten</span>
+                            </span>
+                            <Icon name="chevronRight" size={18} className="shrink-0 text-app-accent" />
+                        </button>
+                    </section>
 
                     <div className="grid grid-cols-2 gap-3 mb-4">
                         <Card className="p-4 cursor-pointer transition-transform" delay={260} onClick={() => setShowEditWeekly(true)}>
@@ -4072,6 +4486,7 @@
                         </Card>
                     </div>
 
+                    <PocketPanel open={showPocket} onClose={() => setShowPocket(false)} onWishlist={() => setShowWishlist(true)} onLegacyGoal={() => setShowSavings(true)} />
                     <WishlistModal open={showWishlist} onClose={() => setShowWishlist(false)} />
                     <SavingsGoalModal open={showSavings} onClose={() => setShowSavings(false)} />
                     <ChallengeMapModal open={showMap} onClose={() => setShowMap(false)} />
@@ -4089,7 +4504,7 @@
 
         function AppShell() {
             usePressMotion();
-            const { state, toast, clearUnread, celebrate } = useApp();
+            const { state, appearance, background, toast, clearUnread, celebrate } = useApp();
             const [page, setPage] = useState(0);
             const [chartIndex, setChartIndex] = useState(0);
             const [showMoney, setShowMoney] = useState(false);
@@ -4172,7 +4587,8 @@
                 <>
                     {showIntro && <MotionIntro ready={state.ready} profilePic={state.profilePic} userName={state.userName} targetRef={introTarget} onFinish={finishIntro} />}
                     {state.ready && (
-                        <div inert={showIntro ? '' : undefined} className={`absolute inset-0 flex flex-col overflow-hidden bg-app-bg ${showIntro ? 'intro-app' : ''}`} {...swipe}>
+                        <div inert={showIntro ? '' : undefined} className={`absolute inset-0 flex flex-col overflow-hidden bg-app-bg ${background === 'image' && appearance.wallpaper ? 'nova-wallpaper-active' : ''} ${showIntro ? 'intro-app' : ''}`} {...swipe}>
+                            {background === 'image' && <Wallpaper appearance={appearance} />}
                             
                             <div className="flex-1 overflow-hidden relative">
                                 <div className="pages-slider h-full gpu" style={{ transform: `translateX(-${page * 100}%)` }}>
@@ -4209,7 +4625,7 @@
                                 </div>
                             </div>
 
-                            <nav className={`absolute bottom-0 left-0 right-0 bg-app-card backdrop-blur-xl border-t border-app-border flex items-center pt-3 pb-3 safe-bottom z-40 ${page === 0 ? 'justify-center' : 'justify-around'}`}>
+                            <nav className={`absolute bottom-0 left-0 right-0 bg-app-card backdrop-blur-xl border-t border-app-border dark:border-gray-800 flex items-center pt-3 pb-3 safe-bottom z-40 transition-all duration-[var(--motion-spatial)] ease-[var(--motion-ease)] ${page === 0 ? 'justify-center' : 'justify-around'}`}>
                                 {pages.map((p, i) => {
                                     const isHidden = page === 0 && i !== 0;
                                     return (
