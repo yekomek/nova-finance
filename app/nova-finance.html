@@ -107,7 +107,7 @@
         .search-morph[data-open="true"] .search-content { opacity: 1; transform: translateX(0); }
         .motion-chart-slide { transition: transform var(--motion-spatial) var(--motion-ease); }
         .motion-intro {
-            --intro-portrait-size: min(164px, 46vw, 42dvh);
+            --intro-portrait-size: min(176px, 48vw, 42dvh);
             position: absolute;
             inset: 0;
             z-index: 200;
@@ -124,23 +124,13 @@
             color: #fff;
             opacity: 0;
         }
-        .intro-wordmark svg { width: min(140px, 36vw, 32dvh); height: auto; }
-        .intro-monogram path {
-            fill-opacity: 0;
-            stroke: currentColor;
-            stroke-width: 1.4;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            stroke-dasharray: 100;
-            stroke-dashoffset: 100;
-        }
+        .intro-monogram { width: min(120px, 32vw, 24dvh); height: auto; }
         .intro-wordmark span {
             font-size: clamp(22px, 6vw, 28px);
             font-weight: 700;
             letter-spacing: 0.1em;
             line-height: 1.15;
             opacity: 0;
-            transform: translateX(8px);
         }
         .intro-portrait, .intro-avatar { position: absolute; top: 50%; left: 50%; }
         .intro-portrait {
@@ -165,7 +155,6 @@
         }
         .intro-greeting span { visibility: hidden; }
         @media (prefers-reduced-motion: reduce) {
-            .intro-monogram path { fill-opacity: 1; stroke: none; }
             .intro-greeting { top: 50%; transform: translateY(-50%); }
             .intro-greeting span { visibility: visible; }
         }
@@ -511,16 +500,16 @@
 
                     animate(wordmark, fadeIn, reduced ? 120 : 180);
                     const lettering = animate(wordmark.querySelector('span'), fadeIn, reduced ? 120 : 280, {
-                        delay: reduced ? 0 : 520,
+                        delay: reduced ? 0 : 540,
                     });
-                    const drawings = reduced ? [] : Array.from(wordmark.querySelectorAll('.intro-monogram path'), (path, index) =>
-                        animate(path, [
-                            { strokeDashoffset: 100, fillOpacity: 0, strokeOpacity: 1 },
-                            { strokeDashoffset: 0, fillOpacity: 0, strokeOpacity: 1, offset: 0.76 },
-                            { strokeDashoffset: 0, fillOpacity: 1, strokeOpacity: 0 },
-                        ], 680, { delay: index * 110, easing: 'ease-in-out' })
+                    const segmentOffsets = ['-12px, 8px', '0, -12px', '12px, -8px'];
+                    const assembly = reduced ? [] : Array.from(wordmark.querySelectorAll('.intro-monogram path'), (segment, index) =>
+                        animate(segment, [
+                            { opacity: 0, transform: `translate(${segmentOffsets[index]})` },
+                            { opacity: 1, transform: 'translate(0, 0)' },
+                        ], 580, { delay: index * 90 })
                     );
-                    await Promise.all([lettering, ...drawings].map(animation => animation.finished));
+                    await Promise.all([lettering, ...assembly].map(animation => animation.finished));
                     if (cancelled) return;
                     await delay(reduced ? 120 : 900);
                     if (cancelled) return;
@@ -611,9 +600,10 @@
                 <div ref={frameRef} className="motion-intro" aria-hidden="true">
                     <div ref={backdropRef} className="intro-backdrop absolute inset-0" />
                     <div ref={wordmarkRef} className="intro-wordmark">
-                        <svg className="intro-monogram" viewBox="-1 -1 114 122" fill="currentColor" aria-hidden="true">
-                            <path pathLength="100" d="M0 120V0h20l46 56-23 4-19-23v83z" />
-                            <path pathLength="100" d="M46 64l23-4 19 23V0h24v120H92z" />
+                        <svg className="intro-monogram overflow-visible" viewBox="0 0 100 136" fill="none" stroke="currentColor" strokeWidth="6.7" aria-hidden="true">
+                            <path d="M3.5 134.5V26.5" />
+                            <path d="M3.5 2L96.5 134" />
+                            <path d="M96.5 1.4V109.6" />
                         </svg>
                         <span>ova finance</span>
                     </div>
