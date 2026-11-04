@@ -106,7 +106,13 @@
         }
         .search-morph[data-open="true"] .search-content { opacity: 1; transform: translateX(0); }
         .motion-chart-slide { transition: transform var(--motion-spatial) var(--motion-ease); }
-        .motion-intro { position: absolute; inset: 0; z-index: 200; overflow: hidden; }
+        .motion-intro {
+            --intro-portrait-size: min(164px, 46vw, 42dvh);
+            position: absolute;
+            inset: 0;
+            z-index: 200;
+            overflow: hidden;
+        }
         .intro-backdrop { background: #0a0a0b; }
         .intro-wordmark {
             position: absolute;
@@ -119,20 +125,50 @@
             opacity: 0;
         }
         .intro-wordmark svg { width: min(140px, 36vw, 32dvh); height: auto; }
+        .intro-monogram path {
+            fill-opacity: 0;
+            stroke: currentColor;
+            stroke-width: 1.4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+        }
         .intro-wordmark span {
             font-size: clamp(22px, 6vw, 28px);
             font-weight: 700;
             letter-spacing: 0.1em;
             line-height: 1.15;
             opacity: 0;
+            transform: translateX(8px);
         }
-        .intro-loader, .intro-avatar { position: absolute; top: 50%; left: 50%; opacity: 0; }
-        .intro-loader {
-            width: min(176px, calc(43vw + 20px), calc(42dvh + 20px));
+        .intro-portrait, .intro-avatar { position: absolute; top: 50%; left: 50%; }
+        .intro-portrait {
+            width: var(--intro-portrait-size);
             transform: translate(-50%, -50%);
-            color: #fff;
         }
-        .intro-loader svg { width: 100%; height: auto; display: block; }
+        .intro-avatar, .intro-photo, .intro-greeting { opacity: 0; }
+        .intro-photo { position: absolute; inset: 2px; }
+        .intro-loader-progress { stroke-dasharray: 100; stroke-dashoffset: 100; }
+        .intro-greeting {
+            position: absolute;
+            inset-inline: 0;
+            top: calc(50% + var(--intro-portrait-size) / 2 + 16px);
+            width: min(calc(100% - 40px), 320px);
+            margin-inline: auto;
+            color: #fff;
+            text-align: center;
+            font-size: clamp(15px, 4.4vw, 19px);
+            font-weight: 600;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+        .intro-greeting span { visibility: hidden; }
+        @media (prefers-reduced-motion: reduce) {
+            .intro-monogram path { fill-opacity: 1; stroke: none; }
+            .intro-greeting { top: 50%; transform: translateY(-50%); }
+            .intro-greeting span { visibility: visible; }
+        }
         .intro-app [data-intro-target] { opacity: 0; }
 
         .motion-presence {
@@ -390,12 +426,54 @@
             );
         }
 
-        function MotionIntro({ ready, profilePic, targetRef, onFinish }) {
+        const INTRO_GREETINGS = [
+            'Willkommen zurück, {name}!',
+            'Schön, dass du da bist, {name}.',
+            'Hey {name}, schön dich zu sehen!',
+            'Guten Start, {name}!',
+            'Da bist du ja, {name}!',
+            'Bereit für heute, {name}?',
+            'Alles im Blick, {name}?',
+            'Schön, dich wiederzusehen, {name}.',
+            'Auf geht’s, {name}!',
+            'Willkommen bei Nova, {name}.',
+            'Ein neuer Tag, {name}.',
+            'Gut, dass du da bist, {name}.',
+            'Dein Überblick wartet, {name}.',
+            'Hallo {name}, willkommen zurück!',
+            'Alles bereit, {name}?',
+            'Zeit für deinen Überblick, {name}.',
+            'Schön, dass du wieder hier bist, {name}.',
+            'Hey {name}, willkommen!',
+            'Bereit für den nächsten Schritt, {name}?',
+            'Los geht’s, {name}.',
+            'Deine Finanzen. Dein Überblick, {name}.',
+            'Ein guter Moment, {name}.',
+            'Hallo zurück, {name}!',
+            'Startklar, {name}?',
+            'Gut, dich zu sehen, {name}.',
+            'Weiter geht’s, {name}.',
+            'Dein Tag. Dein Tempo, {name}.',
+            'Willkommen in deinem Bereich, {name}.',
+            'Mach’s dir bequem, {name}.',
+            'Schön, dass du zurück bist, {name}.',
+        ];
+
+        function MotionIntro({ ready, profilePic, userName, targetRef, onFinish }) {
             const frameRef = useRef(null);
             const backdropRef = useRef(null);
             const wordmarkRef = useRef(null);
-            const loaderRef = useRef(null);
+            const portraitRef = useRef(null);
+            const greetingRef = useRef(null);
             const avatarRef = useRef(null);
+            const [greeting] = useState(() => INTRO_GREETINGS[Math.floor(Math.random() * INTRO_GREETINGS.length)]);
+            const name = typeof userName === 'string' ? userName.trim() : '';
+            const greetingText = name && name !== INITIAL.userName
+                ? greeting.replace('{name}', () => name)
+                : greeting.replace(/,? \{name\}/, '');
+            const greetingLetters = useMemo(() => Intl.Segmenter
+                ? Array.from(new Intl.Segmenter('de').segment(greetingText), ({ segment }) => segment)
+                : Array.from(greetingText), [greetingText]);
 
             useEffect(() => {
                 if (!ready) return;
@@ -429,37 +507,38 @@
                 const start = async () => {
                     const reduced = motionPreference.matches;
                     const wordmark = wordmarkRef.current;
-                    const loader = loaderRef.current;
-                    const image = avatar.querySelector('img');
-                    let decoded = false;
-                    if (!reduced) image.decode().then(() => { decoded = true; }, () => {});
+                    const greetingElement = greetingRef.current;
 
-                    animate(wordmark, fadeIn, reduced ? 120 : 320);
-                    await animate(wordmark.querySelector('span'), fadeIn, reduced ? 120 : 320, {
-                        delay: reduced ? 0 : 140,
-                    }).finished;
+                    animate(wordmark, fadeIn, reduced ? 120 : 180);
+                    const lettering = animate(wordmark.querySelector('span'), fadeIn, reduced ? 120 : 280, {
+                        delay: reduced ? 0 : 520,
+                    });
+                    const drawings = reduced ? [] : Array.from(wordmark.querySelectorAll('.intro-monogram path'), (path, index) =>
+                        animate(path, [
+                            { strokeDashoffset: 100, fillOpacity: 0, strokeOpacity: 1 },
+                            { strokeDashoffset: 0, fillOpacity: 0, strokeOpacity: 1, offset: 0.76 },
+                            { strokeDashoffset: 0, fillOpacity: 1, strokeOpacity: 0 },
+                        ], 680, { delay: index * 110, easing: 'ease-in-out' })
+                    );
+                    await Promise.all([lettering, ...drawings].map(animation => animation.finished));
                     if (cancelled) return;
-                    await delay(reduced ? 120 : 1000);
+                    await delay(reduced ? 120 : 900);
                     if (cancelled) return;
                     const wordExit = animate(wordmark, fadeOut, reduced ? 140 : 360);
-                    if (reduced) animate(backdropRef.current, fadeOut, 140);
                     await wordExit.finished;
                     if (cancelled) return;
                     if (reduced) {
+                        await animate(greetingElement, fadeIn, 100).finished;
+                        if (cancelled) return;
+                        await delay(650);
+                        if (cancelled) return;
+                        animate(backdropRef.current, fadeOut, 140);
+                        await animate(greetingElement, fadeOut, 140).finished;
+                        if (cancelled) return;
                         onFinish();
                         return;
                     }
 
-                    animate(loader, fadeIn, 200);
-                    await animate(loader.querySelector('svg'), [
-                        { transform: 'rotate(0deg)' }, { transform: 'rotate(1080deg)' },
-                    ], 3000, { easing: 'linear' }).finished;
-                    if (cancelled) return;
-
-                    if (!decoded || !image.naturalWidth) {
-                        image.src = DEFAULT_AVATAR;
-                        target.querySelector('img').src = DEFAULT_AVATAR;
-                    }
                     const targetRect = target.getBoundingClientRect();
                     if (!targetRect.width || !targetRect.height) {
                         onFinish();
@@ -467,15 +546,40 @@
                     }
                     avatar.style.width = `${targetRect.width}px`;
                     avatar.style.height = `${targetRect.height}px`;
-                    const scale = (loader.getBoundingClientRect().width - 20) / targetRect.width;
+                    const scale = portraitRef.current.getBoundingClientRect().width / targetRect.width;
                     const centered = 'translate(-50%, -50%) translate(0px, 0px)';
                     const from = `${centered} scale(${scale})`;
-                    animate(loader, fadeOut, 230);
-                    await animate(avatar, [
-                        { transform: `${centered} scale(${scale * 0.88})`, opacity: 0 },
-                        { transform: `${centered} scale(${scale * 1.025})`, opacity: 1, offset: 0.68 },
-                        { transform: from, opacity: 1 },
-                    ], 380).finished;
+                    avatar.style.transform = from;
+                    avatar.style.opacity = '1';
+                    await animate(avatar.querySelector('.intro-loader-progress'), [
+                        { strokeDashoffset: 100 }, { strokeDashoffset: 0 },
+                    ], 1000, { easing: 'cubic-bezier(0.37, 0.12, 0.42, 1)' }).finished;
+                    if (cancelled) return;
+
+                    const photoPop = animate(avatar.querySelector('.intro-photo'), [
+                        { transform: 'scale(0.9)', opacity: 0 },
+                        { transform: 'scale(1.012)', opacity: 1, offset: 0.68 },
+                        { transform: 'scale(1)', opacity: 1 },
+                    ], 380);
+                    greetingElement.style.opacity = '1';
+                    const letters = Array.from(greetingElement.children);
+                    const steps = Math.max(1, letters.length - 1);
+                    const typingDuration = Math.min(1000, steps * 24);
+                    const typingStart = performance.now();
+                    for (const [index, letter] of letters.entries()) {
+                        if (index > 0) {
+                            const nextLetterAt = typingStart + index * typingDuration / steps;
+                            const wait = nextLetterAt - performance.now();
+                            if (wait > 0) await delay(wait);
+                        }
+                        if (cancelled) return;
+                        letter.style.visibility = 'visible';
+                    }
+                    await photoPop.finished;
+                    if (cancelled) return;
+                    await delay(420);
+                    if (cancelled) return;
+                    await animate(greetingElement, fadeOut, 220).finished;
                     if (cancelled) return;
 
                     const frameRect = frame.getBoundingClientRect();
@@ -507,20 +611,30 @@
                 <div ref={frameRef} className="motion-intro" aria-hidden="true">
                     <div ref={backdropRef} className="intro-backdrop absolute inset-0" />
                     <div ref={wordmarkRef} className="intro-wordmark">
-                        <svg viewBox="0 0 112 120" fill="currentColor" aria-hidden="true">
-                            <path d="M0 0h20l46 56-23 4-19-23v83H0zM112 0v120H92L46 64l23-4 19 23V0z" />
+                        <svg className="intro-monogram" viewBox="-1 -1 114 122" fill="currentColor" aria-hidden="true">
+                            <path pathLength="100" d="M0 120V0h20l46 56-23 4-19-23v83z" />
+                            <path pathLength="100" d="M46 64l23-4 19 23V0h24v120H92z" />
                         </svg>
                         <span>ova finance</span>
                     </div>
-                    <div ref={loaderRef} className="intro-loader">
-                        <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.4">
-                            <circle cx="50" cy="50" r="48" opacity="0.18" />
-                            <circle cx="50" cy="50" r="48" pathLength="100" strokeDasharray="24 76" strokeLinecap="round" />
+                    <div ref={portraitRef} className="intro-portrait" />
+                    <div ref={avatarRef} className="intro-avatar w-10 h-10">
+                        <div className="intro-photo">
+                            {ready && <HomeAvatar profilePic={profilePic} decorative />}
+                        </div>
+                        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" fill="none">
+                            <defs>
+                                <linearGradient id="intro-avatar-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stopColor="#8B5CF6" />
+                                    <stop offset="100%" stopColor="#EC4899" />
+                                </linearGradient>
+                            </defs>
+                            <circle className="intro-loader-progress" cx="50" cy="50" r="47.5" pathLength="100" stroke="url(#intro-avatar-ring)" strokeWidth="5" strokeLinecap="round" />
                         </svg>
                     </div>
-                    <div ref={avatarRef} className="intro-avatar w-10 h-10 rounded-full bg-gradient-to-br from-app-purple to-app-pink p-[2px]">
-                        {ready && <HomeAvatar profilePic={profilePic} decorative />}
-                    </div>
+                    <p ref={greetingRef} className="intro-greeting">
+                        {ready && greetingLetters.map((letter, index) => <span key={index}>{letter}</span>)}
+                    </p>
                 </div>
             );
         }
@@ -4009,7 +4123,7 @@
 
             return (
                 <>
-                    {showIntro && <MotionIntro ready={state.ready} profilePic={state.profilePic} targetRef={introTarget} onFinish={finishIntro} />}
+                    {showIntro && <MotionIntro ready={state.ready} profilePic={state.profilePic} userName={state.userName} targetRef={introTarget} onFinish={finishIntro} />}
                     {state.ready && (
                         <div inert={showIntro ? '' : undefined} className={`absolute inset-0 flex flex-col overflow-hidden bg-app-bg ${background === 'image' && appearance.wallpaper ? 'nova-wallpaper-active' : ''} ${showIntro ? 'intro-app' : ''}`} {...swipe}>
                             {background === 'image' && <Wallpaper appearance={appearance} />}
