@@ -3316,7 +3316,7 @@
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
                         <span className="text-4xl font-black text-app-text dark:text-white tabular-nums">{formatDiagramPercent(animatedPct)}</span>
-                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max)} € ausgegeben</span>
+                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max)} €</span>
                     </div>
                 </div>
             );
@@ -3495,8 +3495,8 @@
                 };
             }, [timeFilter]);
             const filteredTxs = useMemo(() => state.transactions.filter(t => inPeriod(t.date)), [state.transactions, inPeriod]);
-            const filteredPocket = useMemo(() => pocketFlowInPeriod(state, inPeriod),
-                [state.pockets, state.transactions, state.pocketDepositDays, state.pocketMovementTotals, inPeriod]);
+            const currentPocketBalance = getPockets(state).filter(pocket => !pocket.closed)
+                .reduce((sum, pocket) => sum + pocket.balance, 0);
 
             const filteredCategories = useMemo(() => {
                 const catTotals = {};
@@ -3511,16 +3511,16 @@
 
             const filteredIncome = filteredTxs.filter(t => t.type === 'income' && !t.failed && !t.internal).reduce((s, t) => s + t.amount, 0);
             const filteredExpenses = filteredTxs.filter(t => t.type === 'expense' && !t.failed && !t.internal).reduce((s, t) => s + t.amount, 0);
-            const comparisonTotal = filteredIncome + Math.abs(filteredPocket) + filteredExpenses;
+            const comparisonTotal = filteredIncome + currentPocketBalance + filteredExpenses;
             const comparisonParts = [
                 { label: 'Einnahmen', description: 'Gesamte Einnahmen', amount: filteredIncome, sign: '+', icon: 'arrowUpRight',
                     color: '#10B981', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green', tone: 'text-app-green' },
-                { label: 'Pocket', description: filteredPocket < 0 ? 'Zurück aufs Hauptkonto (netto)' : 'Ins Pocket verschoben (netto)',
-                    amount: Math.abs(filteredPocket), sign: filteredPocket < 0 ? '+' : '−', icon: 'savings',
+                { label: 'Pocket', description: 'Aktuelles Pocket-Guthaben',
+                    amount: currentPocketBalance, sign: '−', icon: 'savings',
                     color: '#F97316', badge: 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400', tone: 'text-orange-700 dark:text-orange-400' },
                 { label: 'Ausgaben', description: 'Gesamte Ausgaben', amount: filteredExpenses, sign: '−', icon: 'arrowDownLeft',
                     color: '#EF4444', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red', tone: 'text-app-red' },
-            ].filter(part => part.label !== 'Pocket' || filteredPocket !== 0)
+            ].filter(part => part.label !== 'Pocket' || currentPocketBalance > 0)
                 .map(part => ({ ...part, percent: diagramPercent(part.amount, comparisonTotal) }));
             const selectedBudget = timeFilter === 'week' ? state.weeklyLimit.amount : state.budgetTotal;
             const budget = Number.isFinite(selectedBudget) && selectedBudget > 0 ? selectedBudget : 0;
@@ -3707,9 +3707,10 @@
                                 </p>
                                 {budgetView && <p className="mb-1 text-xs font-semibold text-app-textMuted">Übrig</p>}
                                 <h2 className="text-5xl font-black text-app-text dark:text-white tracking-tight">
-                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome - filteredExpenses - filteredPocket} />
+                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome - filteredExpenses - currentPocketBalance} />
                                         : budgetView ? <AnimatedCurrency value={budgetRemaining} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
                                 </h2>
+                                {chartIndex === 0 && <p className="mt-2 text-xs text-app-textMuted">Einnahmen − Ausgaben im Zeitraum − aktuelles Pocket-Guthaben</p>}
                                 {budgetView && filteredExpenses > budget && <p role="status" className="mt-2 text-xs font-semibold text-app-red">Überzogen um {fmt(filteredExpenses - budget)} €</p>}
                                 {budgetView && budget <= 0 && <p className="mt-1 text-xs text-app-textMuted">Kein Budget festgelegt.</p>}
                             </div>
