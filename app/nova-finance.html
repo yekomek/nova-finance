@@ -1104,6 +1104,25 @@
             return (cents + Math.round(change * 100)) / 100;
         }
 
+        const signedPocketMovement = entry => ['deposit', 'in'].includes(entry.kind) ? entry.amount : -entry.amount;
+        const pocketRepaymentIds = state => new Set(state.transactions.filter(tx => tx.type === 'pocket-return' && !tx.failed).map(tx => tx.id));
+
+        function pocketFlowInPeriod(state, inPeriod) {
+            const repayments = pocketRepaymentIds(state);
+            let total = 0;
+            const add = (date, amount) => { if (inPeriod(date)) total = adjustPocketBalance(total, amount); };
+            // Closure receipts survive Pocket deletion. Count each closure here
+            // or in its history, never in both, and never as external income.
+            state.transactions.filter(tx => tx.type === 'pocket-return' && !tx.failed).forEach(tx => add(tx.date, -tx.amount));
+            (state.pockets ?? []).forEach(pocket => pocket.history.forEach(entry => {
+                if (entry.kind !== 'close' || !repayments.has(entry.id)) add(entry.date, signedPocketMovement(entry));
+            }));
+            for (const archive of [state.pocketDepositDays, state.pocketMovementTotals]) {
+                Object.entries(archive ?? {}).forEach(([date, amount]) => add(date, amount));
+            }
+            return total;
+        }
+
         function changePocket(state, command) {
             const { action, id, name, target, image, goalImage, amount, direction } = command;
             const items = state.pockets ?? [];
@@ -1118,17 +1137,19 @@
                     throw new Error('Nur geschlossene Pockets mit 0 € können endgültig gelöscht werden.');
                 }
                 const pockets = items.filter(item => item.id !== id);
-                // Keep anonymous daily accounting totals, without retaining a Pocket or its history.
-                const pocketDepositDays = { ...state.pocketDepositDays };
-                pocket.history.filter(entry => entry.kind === 'deposit').forEach(entry => {
-                    const date = new Date(entry.date);
-                    date.setHours(0, 0, 0, 0);
-                    const day = date.toISOString();
-                    const total = adjustPocketBalance(pocketDepositDays[day] ?? 0, entry.amount);
-                    if (!Number.isFinite(total)) throw new Error('Die Einzahlungssumme ist zu groß.');
-                    pocketDepositDays[day] = total;
+                // Anonymous signed totals retain exact timestamps and period
+                // boundaries. Existing deposit-only archives remain untouched.
+                const pocketMovementTotals = { ...state.pocketMovementTotals };
+                const repayments = pocketRepaymentIds(state);
+                pocket.history.forEach(entry => {
+                    if (entry.kind === 'close' && repayments.has(entry.id)) return;
+                    const date = new Date(entry.date).toISOString();
+                    const total = adjustPocketBalance(pocketMovementTotals[date] ?? 0, signedPocketMovement(entry));
+                    if (!Number.isFinite(total)) throw new Error('Die Bewegungssumme ist zu groß.');
+                    if (total === 0) delete pocketMovementTotals[date];
+                    else pocketMovementTotals[date] = total;
                 });
-                const next = { ...state, pockets, pocketDepositDays };
+                const next = { ...state, pockets, pocketMovementTotals };
                 if (id !== LEGACY_POCKET) return next;
                 return {
                     ...next, legacyPocketDeleted: true,
@@ -1191,6 +1212,9 @@
                 || Array.isArray(d.pocketDepositDays) || !Object.entries(d.pocketDepositDays).every(([day, amount]) =>
                     Number.isFinite(Date.parse(day)) && new Date(day).toISOString() === day
                     && Number.isFinite(amount) && amount >= 0))) return false;
+            if (d.pocketMovementTotals !== undefined && (!d.pocketMovementTotals || typeof d.pocketMovementTotals !== 'object'
+                || Array.isArray(d.pocketMovementTotals) || !Object.entries(d.pocketMovementTotals).every(([date, amount]) =>
+                    Number.isFinite(Date.parse(date)) && new Date(date).toISOString() === date && Number.isFinite(amount)))) return false;
             if (!Array.isArray(d.notifications)) d.notifications = [];
             if (typeof d.unreadCount !== 'number') d.unreadCount = 0;
             if (!Array.isArray(d.completedChallenges)) d.completedChallenges = [];
@@ -1223,6 +1247,7 @@
                 ['income', 'expense', 'pocket-return'].includes(tx.type) && money(tx.amount) && tx.amount > 0
                 && date(tx.date) && text(tx.merchant) && text(tx.category) && text(tx.icon, 60)
                 && (tx.failed === undefined || typeof tx.failed === 'boolean')
+                && (tx.internal === undefined || typeof tx.internal === 'boolean')
                 && (tx.type !== 'pocket-return' || (text(tx.pocketId, 128) && tx.pocketId && !tx.failed))));
             requireValid(unique(data.categories) && data.categories.every(cat => text(cat.name) && cat.name.trim()
                 && money(cat.amount) && /^#[a-fA-F0-9]{6}$/.test(cat.color) && text(cat.icon, 60)));
@@ -1246,6 +1271,8 @@
             }));
             if (data.pocketDepositDays !== undefined) requireValid(Object.keys(data.pocketDepositDays).length <= 10000
                 && Object.values(data.pocketDepositDays).every(amount => money(amount)));
+            if (data.pocketMovementTotals !== undefined) requireValid(Object.keys(data.pocketMovementTotals).length <= 10000
+                && Object.values(data.pocketMovementTotals).every(amount => money(amount, true)));
             for (const field of ['budgetTotal', 'weeklyLimit', 'gamingLimit']) {
                 if (data[field] === undefined) data[field] = JSON.parse(JSON.stringify(INITIAL[field]));
                 requireValid(money(field === 'budgetTotal' ? data[field] : data[field]?.amount));
@@ -1269,7 +1296,7 @@
                 || list(journey.stage.ids) && new Set(journey.stage.ids).size === journey.stage.ids.length
                 && journey.stage.ids.every(id => text(id, 128)) && money(journey.stage.savings) && money(journey.stage.target)));
             const normalized = {};
-            for (const key of [...Object.keys(INITIAL), 'pockets', 'legacyPocketDeleted', 'pocketDepositDays']) {
+            for (const key of [...Object.keys(INITIAL), 'pockets', 'legacyPocketDeleted', 'pocketDepositDays', 'pocketMovementTotals']) {
                 if (Object.hasOwn(data, key)) normalized[key] = data[key];
             }
             return { data: normalized, journey };
@@ -3125,7 +3152,7 @@
 
                     <div className="home-balance text-center mb-7 anim-slide-up" style={{ '--enter-delay': '60ms' }}>
                         <p className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 uppercase tracking-wider">Gesamtsaldo · EUR</p>
-                        <h1 className="text-[44px] leading-none font-black tracking-tight mb-4 break-words"><AnimatedCurrency value={balance + pocketBalance} /></h1>
+                        <h1 className="text-[44px] leading-none font-black tracking-tight mb-4 break-words"><AnimatedCurrency value={balance} /></h1>
                         <div className={'grid divide-x divide-app-border text-xs font-semibold tabular-nums ' + (pocketBalance > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
                             {[
                                 { label: 'Einnahmen', icon: 'arrowUpRight', value: totalIncome, color: 'text-app-green' },
@@ -3278,7 +3305,7 @@
             const started = useChartAnim(isActive, 120);
             const pct = diagramPercent(value, max);
             const animatedPct = useAnimatedPercent({ value: started ? pct : 0, duration: 800 });
-            const color = pct <= 20 ? '#EF4444' : pct <= 50 ? '#F59E0B' : '#10B981';
+            const color = pct > 80 ? '#EF4444' : pct > 50 ? '#F59E0B' : '#10B981';
             return (
                 <div className="relative w-full max-w-[260px] h-[130px]">
                     <svg viewBox="0 0 140 70" className="w-full h-full">
@@ -3289,7 +3316,7 @@
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
                         <span className="text-4xl font-black text-app-text dark:text-white tabular-nums">{formatDiagramPercent(animatedPct)}</span>
-                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max)} € übrig</span>
+                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max)} € ausgegeben</span>
                     </div>
                 </div>
             );
@@ -3303,7 +3330,7 @@
                         {parts.map(part => <div key={part.label} className="h-full chart-segment" aria-hidden="true"
                             style={{ width: started ? part.percent + '%' : '0%', backgroundColor: part.color }} />)}
                     </div>
-                    <div className="grid grid-cols-3 gap-1 text-center text-xs font-bold text-app-textMuted dark:text-gray-400">
+                    <div className={'grid gap-1 text-center text-xs font-bold text-app-textMuted dark:text-gray-400 ' + (parts.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
                         {parts.map(part => <span key={part.label}>
                             {formatDiagramPercent(part.percent)} <span className="block">{part.label}</span>
                         </span>)}
@@ -3468,9 +3495,8 @@
                 };
             }, [timeFilter]);
             const filteredTxs = useMemo(() => state.transactions.filter(t => inPeriod(t.date)), [state.transactions, inPeriod]);
-            const filteredPocket = useMemo(() => (state.pockets ?? []).reduce((total, pocket) =>
-                total + pocket.history.reduce((sum, entry) =>
-                    entry.kind === 'deposit' && inPeriod(entry.date) ? sum + entry.amount : sum, 0), 0), [state.pockets, inPeriod]);
+            const filteredPocket = useMemo(() => pocketFlowInPeriod(state, inPeriod),
+                [state.pockets, state.transactions, state.pocketDepositDays, state.pocketMovementTotals, inPeriod]);
 
             const filteredCategories = useMemo(() => {
                 const catTotals = {};
@@ -3483,19 +3509,21 @@
                     .sort((a, b) => b.amount - a.amount);
             }, [state.categories, filteredTxs]);
 
-            const filteredIncome = filteredTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-            const filteredExpenses = filteredTxs.filter(t => t.type === 'expense' && !t.failed).reduce((s, t) => s + t.amount, 0);
-            const comparisonTotal = filteredIncome + filteredPocket + filteredExpenses;
+            const filteredIncome = filteredTxs.filter(t => t.type === 'income' && !t.failed && !t.internal).reduce((s, t) => s + t.amount, 0);
+            const filteredExpenses = filteredTxs.filter(t => t.type === 'expense' && !t.failed && !t.internal).reduce((s, t) => s + t.amount, 0);
+            const comparisonTotal = filteredIncome + Math.abs(filteredPocket) + filteredExpenses;
             const comparisonParts = [
                 { label: 'Einnahmen', description: 'Gesamte Einnahmen', amount: filteredIncome, sign: '+', icon: 'arrowUpRight',
                     color: '#10B981', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green', tone: 'text-app-green' },
-                { label: 'Pocket', description: 'Einzahlungen ins Pocket', amount: filteredPocket, sign: '−', icon: 'savings',
+                { label: 'Pocket', description: filteredPocket < 0 ? 'Zurück aufs Hauptkonto (netto)' : 'Ins Pocket verschoben (netto)',
+                    amount: Math.abs(filteredPocket), sign: filteredPocket < 0 ? '+' : '−', icon: 'savings',
                     color: '#F97316', badge: 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400', tone: 'text-orange-700 dark:text-orange-400' },
                 { label: 'Ausgaben', description: 'Gesamte Ausgaben', amount: filteredExpenses, sign: '−', icon: 'arrowDownLeft',
                     color: '#EF4444', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red', tone: 'text-app-red' },
-            ].filter(part => part.label !== 'Pocket' || filteredPocket > 0)
+            ].filter(part => part.label !== 'Pocket' || filteredPocket !== 0)
                 .map(part => ({ ...part, percent: diagramPercent(part.amount, comparisonTotal) }));
-            const budget = timeFilter === 'week' ? state.weeklyLimit.amount : state.budgetTotal;
+            const selectedBudget = timeFilter === 'week' ? state.weeklyLimit.amount : state.budgetTotal;
+            const budget = Number.isFinite(selectedBudget) && selectedBudget > 0 ? selectedBudget : 0;
             const budgetRemaining = Math.max(0, budget - filteredExpenses);
             const totalCat = filteredCategories.reduce((s, c) => s + c.amount, 0);
 
@@ -3732,7 +3760,7 @@
                                     </div>
 
                                     <div className="w-full h-full shrink-0 flex items-center justify-center px-5">
-                                        <GaugeChart value={budgetRemaining} max={budget} isActive={budgetView} />
+                                        <GaugeChart value={filteredExpenses} max={budget} isActive={budgetView} />
                                     </div>
 
                                     <div className="w-full h-full shrink-0 flex flex-col items-center justify-center px-2">
