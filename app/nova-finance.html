@@ -276,6 +276,17 @@
         .pocket-progress::-webkit-progress-value { border-radius: 999px; background: hsl(var(--nova-accent)); }
         .pocket-progress::-moz-progress-bar { border-radius: 999px; background: hsl(var(--nova-accent)); }
         .pocket-overview-balance { font-size: clamp(2.4rem, 11vw, 3.5rem); line-height: 1; overflow-wrap: anywhere; }
+        .pocket-card { border: 1px solid hsl(var(--nova-line) / .6); border-radius: 18px; background: hsl(var(--nova-card)); }
+        .pocket-disclosure { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms var(--motion-ease); }
+        .pocket-disclosure[data-open="true"] { grid-template-rows: 1fr; }
+        .pocket-disclosure[data-open="false"] { visibility: hidden; }
+        .pocket-disclosure-body { padding: 4px 16px 18px; }
+        .pocket-disclosure[data-open="true"] .pocket-disclosure-body { animation: pocket-reveal 220ms var(--motion-ease) both; }
+        @keyframes pocket-reveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) {
+            .pocket-disclosure { transition: none; }
+            .pocket-disclosure[data-open="true"] .pocket-disclosure-body { animation: none; }
+        }
         .finance-sheet-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
         .finance-sheet-header h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
         .finance-sheet-header p { margin-top: 4px; font-size: 0.8125rem; line-height: 1.4; }
@@ -843,7 +854,7 @@
                 { id: 'c4', name: 'Kleidung', amount: 25, color: '#10B981', icon: 'shoppingBag' },
                 { id: 'c5', name: 'Schule', amount: 50, color: '#F97316', icon: 'school' },
             ],
-            savingsGoal: { name: 'Neues Handy', target: 500, current: 150 },
+            savingsGoal: { name: '', target: 0, current: 0 },
             wishlist: [
                 { id: 'w1', name: 'Kopfhörer', amount: 150, completed: false, createdAt: Date.now() - 86400000 * 3, icon: 'headphones', category: 'Technik', priority: true, image: '' },
                 { id: 'w2', name: 'Buch', amount: 20, completed: false, createdAt: Date.now() - 86400000 * 2, icon: 'book', category: 'Bücher', priority: false, image: '' },
@@ -1093,6 +1104,10 @@
             const saved = items.find(pocket => pocket.id === LEGACY_POCKET);
             const goal = state.savingsGoal;
             const balance = Number.isFinite(goal.current) && goal.current > 0 ? goal.current : 0;
+            const hasGoal = typeof goal.name === 'string' && goal.name.trim() && goal.target > 0;
+            if (balance === 0 && (state.legacyPocketDeleted || (!saved && !hasGoal))) {
+                return items.filter(pocket => pocket.id !== LEGACY_POCKET);
+            }
             const legacy = saved?.closed && balance === 0 ? saved : {
                 id: LEGACY_POCKET, image: '', goalImage: '', history: [], ...saved,
                 name: typeof goal.name === 'string' && goal.name.trim() || 'Sparziel',
@@ -1123,6 +1138,29 @@
                 return { ...state, pockets: [...items, pocket] };
             }
             const pocket = getPockets(state).find(item => item.id === id);
+            if (action === 'delete') {
+                if (!pocket?.closed || pocket.balance !== 0
+                    || (id === LEGACY_POCKET && state.savingsGoal.current !== 0)) {
+                    throw new Error('Nur geschlossene Pockets mit 0 € können endgültig gelöscht werden.');
+                }
+                const pockets = items.filter(item => item.id !== id);
+                // Keep anonymous daily accounting totals, without retaining a Pocket or its history.
+                const pocketDepositDays = { ...state.pocketDepositDays };
+                pocket.history.filter(entry => entry.kind === 'deposit').forEach(entry => {
+                    const date = new Date(entry.date);
+                    date.setHours(0, 0, 0, 0);
+                    const day = date.toISOString();
+                    const total = adjustPocketBalance(pocketDepositDays[day] ?? 0, entry.amount);
+                    if (!Number.isFinite(total)) throw new Error('Die Einzahlungssumme ist zu groß.');
+                    pocketDepositDays[day] = total;
+                });
+                const next = { ...state, pockets, pocketDepositDays };
+                if (id !== LEGACY_POCKET) return next;
+                return {
+                    ...next, legacyPocketDeleted: true,
+                    savingsGoal: { name: '', target: 0, current: 0 },
+                };
+            }
             if (!pocket || pocket.closed) throw new Error('Dieses Pocket ist geschlossen.');
             let next = pocket;
             let balance = state.balance;
@@ -1167,6 +1205,11 @@
             if (!d.savingsGoal || typeof d.savingsGoal.target !== 'number') return false;
             if (!Array.isArray(d.wishlist)) return false;
             if (d.pockets !== undefined && !validPockets(d.pockets)) return false;
+            if (d.legacyPocketDeleted !== undefined && typeof d.legacyPocketDeleted !== 'boolean') return false;
+            if (d.pocketDepositDays !== undefined && (!d.pocketDepositDays || typeof d.pocketDepositDays !== 'object'
+                || Array.isArray(d.pocketDepositDays) || !Object.entries(d.pocketDepositDays).every(([day, amount]) =>
+                    Number.isFinite(Date.parse(day)) && new Date(day).toISOString() === day
+                    && Number.isFinite(amount) && amount >= 0))) return false;
             if (!Array.isArray(d.notifications)) d.notifications = [];
             if (typeof d.unreadCount !== 'number') d.unreadCount = 0;
             if (!Array.isArray(d.completedChallenges)) d.completedChallenges = [];
@@ -1617,7 +1660,9 @@
                         // Both balances and the movement history are written as one snapshot.
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
                     } catch {
-                        return 'Das Pocket konnte nicht gespeichert werden. Es wurde kein Betrag verschoben.';
+                        return command.action === 'delete'
+                            ? 'Das Pocket konnte nicht gelöscht werden. Es bleibt gespeichert.'
+                            : 'Das Pocket konnte nicht gespeichert werden. Es wurde kein Betrag verschoben.';
                     }
                     ReactDOM.flushSync(() => setState(next));
                     return '';
@@ -3309,7 +3354,9 @@
             const filteredTxs = useMemo(() => state.transactions.filter(t => inPeriod(t.date)), [state.transactions, inPeriod]);
             const filteredPocket = useMemo(() => (state.pockets ?? []).reduce((total, pocket) =>
                 total + pocket.history.reduce((sum, entry) =>
-                    entry.kind === 'deposit' && inPeriod(entry.date) ? sum + entry.amount : sum, 0), 0), [state.pockets, inPeriod]);
+                    entry.kind === 'deposit' && inPeriod(entry.date) ? sum + entry.amount : sum, 0), 0)
+                + Object.entries(state.pocketDepositDays ?? {}).reduce((sum, [day, amount]) =>
+                    inPeriod(day) ? sum + amount : sum, 0), [state.pockets, state.pocketDepositDays, inPeriod]);
 
             const filteredCategories = useMemo(() => {
                 const catTotals = {};
@@ -4272,7 +4319,7 @@
 
         function PocketGoal({ pocket, onEdit }) {
             return (
-                <section className="rounded-2xl border border-app-border p-3" aria-label="Sparziel">
+                <section aria-label="Sparziel">
                     <div className="flex items-center justify-between gap-2">
                         <h5 className="text-sm font-bold">Sparziel</h5>
                         {onEdit && <button type="button" className="min-h-[44px] px-1 text-xs font-semibold text-app-accent" onClick={onEdit}>
@@ -4292,7 +4339,7 @@
             return (
                 <section aria-label="Pocket-Verlauf">
                     <h5 className="mb-2 text-sm font-bold">Verlauf</h5>
-                    {pocket.history.length ? <ul className="max-h-64 divide-y divide-app-border overflow-y-auto rounded-2xl border border-app-border px-3">
+                    {pocket.history.length ? <ul className="max-h-64 divide-y divide-app-border overflow-y-auto">
                         {pocket.history.map(entry => <li key={entry.id} className="flex justify-between gap-2 py-3 text-sm">
                             <span><span>{pocketEntryLabels[entry.kind]}</span><time className="block text-xs text-app-textMuted" dateTime={entry.date}>{pocketDate.format(new Date(entry.date))}</time></span>
                             <span className="shrink-0 font-semibold tabular-nums">{entry.kind === 'out' || entry.kind === 'close' ? '−' : '+'}{fmt(entry.amount)} €</span>
@@ -4302,85 +4349,101 @@
             );
         }
 
+        function PocketCard({ pocket, expanded, onToggle, onAction }) {
+            const visible = useMotionPresence(expanded);
+            const toggle = useRef(null);
+            const content = useRef(null);
+            const detailsId = React.useId();
+
+            useLayoutEffect(() => {
+                if (!expanded && content.current?.contains(document.activeElement)) toggle.current?.focus({ preventScroll: true });
+            }, [expanded]);
+
+            return (
+                <article aria-label={pocket.name} className="pocket-card">
+                    <button ref={toggle} type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={onToggle}
+                        className="flex min-h-[72px] w-full items-center gap-3 rounded-[18px] px-4 py-3 text-left">
+                        <PocketThumb pocket={pocket} />
+                        <span className="min-w-0 flex-1">
+                            <span className="block break-words text-sm font-semibold">{pocket.name}</span>
+                            {pocket.closed && <span className="block text-xs text-app-textMuted">Geschlossen</span>}
+                        </span>
+                        {!expanded && !pocket.closed && <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(pocket.balance)} €</span>}
+                        <Icon name={expanded ? 'chevUp' : 'chevDown'} size={16} className="shrink-0 text-app-textMuted" />
+                    </button>
+                    <div id={detailsId} ref={content} className="pocket-disclosure" data-open={expanded}
+                        aria-hidden={!expanded} inert={expanded ? undefined : ''} onKeyDown={event => {
+                            if (event.key === 'Escape') {
+                                event.stopPropagation();
+                                toggle.current?.focus({ preventScroll: true });
+                                onToggle();
+                            }
+                        }}>
+                        <div className="min-h-0 overflow-hidden">
+                            {visible && <div className="pocket-disclosure-body space-y-5" role="region" aria-label={pocket.name + ' Details'}>
+                                <p className="pocket-overview-balance max-w-full font-bold tracking-tight tabular-nums">{fmt(pocket.balance)} €</p>
+                                {!pocket.closed && <PocketActions onAction={mode => onAction(mode, pocket.id)} />}
+                                <PocketGoal pocket={pocket} onEdit={pocket.closed ? undefined : () => onAction('goal', pocket.id)} />
+                                <PocketHistory pocket={pocket} />
+                                {pocket.closed && pocket.balance === 0 && <button type="button"
+                                    className="min-h-[44px] text-left text-xs font-semibold text-red-700 underline underline-offset-4 dark:text-red-400"
+                                    onClick={() => onAction('delete', pocket.id)}>Pocket endgültig löschen</button>}
+                            </div>}
+                        </div>
+                    </div>
+                </article>
+            );
+        }
+
         function PocketOverview({ onWishlist, onLegacyGoal }) {
             const { state } = useApp();
             const [selected, setSelected] = useState(null);
             const [request, setRequest] = useState(null);
             const [editorOpen, setEditorOpen] = useState(false);
-            const hero = useRef(null);
+            const newPocket = useRef(null);
             const items = getPockets(state);
             const active = items.filter(pocket => !pocket.closed);
             const archived = items.filter(pocket => pocket.closed);
-            const featured = active.find(pocket => pocket.id === selected) ?? active[0];
-            const openEditor = (mode, id = featured?.id) => {
-                setRequest({ mode, id: mode === 'create' ? null : id });
+            const openEditor = (mode, id = null) => {
+                const pocket = items.find(item => item.id === id);
+                if (mode !== 'create' && (!pocket || (pocket.closed && mode !== 'delete'))) return;
+                setRequest({ mode, id, name: pocket?.name ?? '' });
                 setEditorOpen(true);
             };
-            const featurePocket = id => {
+            const renderPocket = pocket => <PocketCard key={pocket.id} pocket={pocket} expanded={pocket.id === selected}
+                onToggle={() => setSelected(current => current === pocket.id ? null : pocket.id)} onAction={openEditor} />;
+            const pocketSaved = id => {
                 setSelected(id);
-                hero.current?.focus({ preventScroll: true });
-                hero.current?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+                if (id === null) newPocket.current?.focus({ preventScroll: true });
             };
 
             return (
                 <section className="pocket-ui mb-6" aria-labelledby="pocket-overview-title">
                     <div className="flex items-center justify-between gap-3">
                         <h2 id="pocket-overview-title" className="text-lg font-bold tracking-tight">Pocket</h2>
-                        <button type="button" className={pocketButtonClass} onClick={() => openEditor('create')}>+ Neu</button>
+                        <button ref={newPocket} type="button" className={pocketButtonClass} onClick={() => openEditor('create')}>+ Neu</button>
                     </div>
-                    {featured && <div className="space-y-4 pt-3">
-                        <div ref={hero} tabIndex={-1} className="pocket-overview-hero flex scroll-mt-4 flex-col items-center gap-2 px-2 pb-3 pt-2 text-center focus:outline-none">
-                            <PocketThumb pocket={featured} />
-                            <h3 className="max-w-full break-words text-sm font-semibold text-app-textMuted">{featured.name}</h3>
-                            <p className="pocket-overview-balance max-w-full font-black tracking-tight tabular-nums">{fmt(featured.balance)} €</p>
-                        </div>
-                        <PocketActions onAction={openEditor} />
-                        <PocketGoal pocket={featured} onEdit={() => openEditor('goal')} />
-                        <PocketHistory pocket={featured} />
-                    </div>}
-                    <section className="mt-6 space-y-3" aria-labelledby="pocket-overview-open">
-                        <h3 id="pocket-overview-open" className="text-sm font-bold">Offene Pockets</h3>
-                        {active.length === 0 && <p className="text-sm text-app-textMuted">Du hast keine offenen Pockets.</p>}
-                        {active.map(pocket => {
-                            const isFeatured = pocket.id === featured?.id;
-                            return (
-                                <article key={pocket.id} aria-label={pocket.name} className="space-y-3 rounded-2xl border border-app-border bg-app-card p-3">
-                                    <button type="button" aria-pressed={isFeatured} onClick={() => featurePocket(pocket.id)}
-                                        className="flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left">
-                                        <PocketThumb pocket={pocket} />
-                                        <span className="min-w-0 flex-1 break-words text-sm font-bold">{pocket.name}</span>
-                                        <span className="shrink-0 text-sm font-bold tabular-nums">{fmt(pocket.balance)} €</span>
-                                        {isFeatured && <Icon name="check" size={16} className="shrink-0 text-app-accent" />}
-                                    </button>
-                                    {!isFeatured && <>
-                                        <PocketGoal pocket={pocket} onEdit={() => openEditor('goal', pocket.id)} />
-                                        <PocketHistory pocket={pocket} />
-                                    </>}
-                                </article>
-                            );
-                        })}
-                    </section>
-                    <section className="mt-6 space-y-3" aria-labelledby="pocket-overview-archived">
-                        <h3 id="pocket-overview-archived" className="text-sm font-bold">Geschlossene Pockets</h3>
-                        {archived.length === 0 && <p className="text-sm text-app-textMuted">Du hast keine geschlossenen Pockets.</p>}
-                        {archived.map(pocket => <article key={pocket.id} aria-label={pocket.name} className="space-y-3 rounded-2xl border border-app-border bg-app-card p-3">
-                            <div className="flex items-center gap-3">
-                                <PocketThumb pocket={pocket} />
-                                <h4 className="min-w-0 flex-1 break-words text-sm font-bold">{pocket.name}</h4>
-                                <span className="shrink-0 text-sm font-bold tabular-nums">{fmt(pocket.balance)} €</span>
-                            </div>
-                            {pocket.target > 0 && <PocketGoal pocket={pocket} />}
-                            <PocketHistory pocket={pocket} />
-                        </article>)}
-                    </section>
+                    {items.length === 0 ? <p className="py-5 text-sm text-app-textMuted">Noch keine Pockets. Erstelle dein erstes Pocket.</p> : <>
+                        <section className="mt-5 space-y-2" aria-labelledby="pocket-overview-open">
+                            <h3 id="pocket-overview-open" className="pb-1 text-xs font-semibold text-app-textMuted">Offene Pockets</h3>
+                            {active.length === 0 && <p className="text-sm text-app-textMuted">Du hast keine offenen Pockets.</p>}
+                            {active.map(renderPocket)}
+                        </section>
+                        <section className="mt-5 space-y-2" aria-labelledby="pocket-overview-archived">
+                            <h3 id="pocket-overview-archived" className="pb-1 text-xs font-semibold text-app-textMuted">Geschlossene Pockets</h3>
+                            {archived.length === 0 && <p className="text-sm text-app-textMuted">Du hast keine geschlossenen Pockets.</p>}
+                            {archived.map(renderPocket)}
+                        </section>
+                    </>}
                     <div className="mt-4 flex flex-wrap gap-x-4 border-t border-app-border pt-1 text-xs font-semibold text-app-textMuted">
                         <button type="button" className="min-h-[44px] underline underline-offset-4" onClick={onWishlist}>Wunschliste</button>
                         <button type="button" className="min-h-[44px] underline underline-offset-4" onClick={onLegacyGoal}>Bisheriges Sparziel verwalten</button>
                     </div>
-                    {request && <PocketActionSheet open={editorOpen} request={request} onClose={() => setEditorOpen(false)} onPocketSaved={setSelected} />}
+                    {request && <PocketActionSheet open={editorOpen} request={request} onClose={() => setEditorOpen(false)} onPocketSaved={pocketSaved} />}
                 </section>
             );
         }
+
 
         function PocketActionSheet({ open, onClose, request, onPocketSaved }) {
             const { state, savePocket } = useApp();
@@ -4389,11 +4452,13 @@
             const [busy, setBusy] = useState(false);
             const pending = useRef(false);
             const heading = useRef(null);
+            const cancelDelete = useRef(null);
             const selected = request.id;
             const mode = submenu?.request === request ? submenu.mode : request.mode;
             const pocket = getPockets(state).find(item => item.id === selected);
             const title = { create: 'Neues Pocket', rename: 'Umbenennen', goal: 'Sparziel bearbeiten',
-                deposit: 'Einzahlen', move: 'Bewegen', more: 'Mehr', images: 'Bild ändern', close: 'Pocket schließen' }[mode];
+                deposit: 'Einzahlen', move: 'Bewegen', more: 'Mehr', images: 'Bild ändern', close: 'Pocket schließen',
+                delete: 'Pocket endgültig löschen' }[mode];
             const navigate = next => { setError(''); setSubmenu({ request, mode: next }); };
             const close = () => { if (!pending.current) onClose(); };
             const back = () => {
@@ -4407,7 +4472,7 @@
             };
             useLayoutEffect(() => { if (open) setError(''); }, [open, request]);
             useEffect(() => {
-                if (open) heading.current?.focus({ preventScroll: true });
+                if (open) (mode === 'delete' ? cancelDelete.current : heading.current)?.focus({ preventScroll: true });
             }, [open, mode, selected]);
 
             async function commit(command) {
@@ -4419,7 +4484,7 @@
                 try {
                     const result = await savePocket({ ...command, id });
                     if (result) setError(result);
-                    else finish(command.action === 'close' ? null : id);
+                    else finish(['create', 'close', 'delete'].includes(command.action) ? null : id);
                 } finally {
                     pending.current = false;
                     setBusy(false);
@@ -4450,7 +4515,15 @@
                 <Modal open={open} onClose={close} financeTitle="Pocket">
                     <div className="finance-sheet-body pocket-ui space-y-4" onTouchStart={e => e.stopPropagation()}
                         onTouchEnd={e => e.stopPropagation()} onKeyDown={e => {
-                        if (e.key === 'Escape') { e.stopPropagation(); back(); }
+                        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); }
+                        if (e.key === 'Tab') {
+                            const focusable = [...e.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')];
+                            const edge = e.shiftKey ? focusable[0] : focusable.at(-1);
+                            if (document.activeElement === edge) {
+                                e.preventDefault();
+                                (e.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+                            }
+                        }
                     }}>
                         <header className="finance-sheet-header items-center">
                             <h3 ref={heading} tabIndex={-1} className="focus:outline-none">Pocket</h3>
@@ -4475,6 +4548,15 @@
                         {mode === 'close' && <>
                             <p className="text-sm text-app-textMuted">„{pocket.name}“ schließen? {fmt(pocket.balance)} € werden dem Hauptkonto gutgeschrieben. Der Verlauf bleibt im geschlossenen Pocket verfügbar.</p>
                             <button type="button" className={pocketPrimaryClass + ' w-full'} disabled={busy} onClick={() => commit({ action: 'close' })}>Schließung bestätigen</button>
+                        </>}
+                        {mode === 'delete' && <>
+                            <p className="text-sm font-semibold">„{request.name}“ endgültig löschen?</p>
+                            <p className="text-sm text-app-textMuted">Pocket und dessen Verlauf werden dauerhaft entfernt. Das kann nicht rückgängig gemacht werden.</p>
+                            <div className="grid grid-cols-2 gap-3">
+                                <button ref={cancelDelete} type="button" className={pocketButtonClass} disabled={busy} onClick={close}>Abbrechen</button>
+                                <button type="button" className="min-h-[44px] rounded-xl bg-red-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
+                                    disabled={busy} onClick={() => commit({ action: 'delete' })}>Endgültig löschen</button>
+                            </div>
                         </>}
                     </div>
                 </Modal>
