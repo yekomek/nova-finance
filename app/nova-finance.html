@@ -3710,7 +3710,6 @@
                                     {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome - filteredExpenses - currentPocketBalance} />
                                         : budgetView ? <AnimatedCurrency value={budgetRemaining} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
                                 </h2>
-                                {chartIndex === 0 && <p className="mt-2 text-xs text-app-textMuted">Einnahmen − Ausgaben im Zeitraum − aktuelles Pocket-Guthaben</p>}
                                 {budgetView && filteredExpenses > budget && <p role="status" className="mt-2 text-xs font-semibold text-app-red">Überzogen um {fmt(filteredExpenses - budget)} €</p>}
                                 {budgetView && budget <= 0 && <p className="mt-1 text-xs text-app-textMuted">Kein Budget festgelegt.</p>}
                             </div>
