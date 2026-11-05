@@ -2977,12 +2977,19 @@
             );
         }
 
+        function transactionIcon(tx) {
+            if (tx.type === 'income') return 'arrowUpRight';
+            if (tx.type === 'expense' && ['arrowUpRight', 'arrowDownLeft'].includes(tx.icon)) return 'arrowDownLeft';
+            return tx.icon || 'shoppingBag';
+        }
+
         function HomePage({ introTarget, initialHome, onOpenAddMoney, onOpenAddExpense, onNavigate, onOpenSettings, onOpenNotifications, onOpenCalculator, isRinging, setIsDeleteMode, setPendingDelete, setShowAddCategory, setPendingDeleteCat, onOpenProfileEdit }) {
             const { state, deleteCategory } = useApp();
             const [showAll, setShowAll] = useState(false);
             const [deletingId, setDeletingId] = useState(null);
 
             const { transactions, categories, balance, totalIncome, totalExpenses, profilePic, unreadCount } = state;
+            const pocketBalance = getPockets(state).filter(pocket => !pocket.closed).reduce((sum, pocket) => sum + pocket.balance, 0);
             const hasTx = transactions.length > 0;
             const visible = showAll ? transactions : transactions.slice(0, 4);
 
@@ -3016,12 +3023,18 @@
 
                     <div className="home-balance text-center mb-7 anim-slide-up" style={{ '--enter-delay': '60ms' }}>
                         <p className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 uppercase tracking-wider">Gesamtsaldo · EUR</p>
-                        <h1 className="text-[44px] leading-none font-black tracking-tight mb-4"><AnimatedCurrency value={balance} /></h1>
-                        <div className="flex items-center justify-center gap-4 text-xs">
-                            <span className="flex items-center gap-1.5 text-app-green font-semibold tabular-nums"><Icon name="arrowDownLeft" size={14} /> {fmt(totalIncome)} €</span>
-                            <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-700" />
-                            <span className="flex items-center gap-1.5 text-app-red font-semibold tabular-nums"><Icon name="arrowUpRight" size={14} /> {fmt(totalExpenses)} €</span>
+                        <h1 className="text-[44px] leading-none font-black tracking-tight mb-4 break-words"><AnimatedCurrency value={balance + pocketBalance} /></h1>
+                        <div className="grid grid-cols-3 divide-x divide-app-border text-xs font-semibold tabular-nums">
+                            {[
+                                { label: 'Einnahmen', icon: 'arrowUpRight', value: totalIncome, color: 'text-app-green' },
+                                { label: 'Pocket', icon: 'savings', value: pocketBalance, color: 'text-orange-700 dark:text-orange-400' },
+                                { label: 'Ausgaben', icon: 'arrowDownLeft', value: totalExpenses, color: 'text-app-red' },
+                            ].map(item => <div key={item.label} aria-label={item.label} className={'min-w-0 px-1 ' + item.color}>
+                                <span className="mb-1 flex items-center justify-center gap-1 text-[10px]"><Icon name={item.icon} size={14} />{item.label}</span>
+                                <span className="block break-words">{fmt(item.value)} €</span>
+                            </div>)}
                         </div>
+
                     </div>
 
                     <div className="home-actions flex justify-between mb-7 anim-slide-up" style={{ '--enter-delay': '120ms' }}>
@@ -3055,11 +3068,12 @@
                                 <div>
                                     {visible.map((tx, i) => {
                                         const inc = tx.type === 'income'; const isFailed = tx.failed;
+                                        const txIcon = transactionIcon(tx);
                                         return (
                                             <div key={tx.id} className={`flex items-center justify-between px-4 py-3.5 ${i > 0 ? 'border-t border-app-border dark:border-app-darkBorder' : ''} ${deletingId === tx.id ? 'anim-collapse-out' : ''}`}>
                                                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isFailed ? 'bg-red-100 dark:bg-red-900/30 text-app-red' : inc ? 'bg-app-green/10 text-app-green' : 'bg-gray-50 dark:bg-gray-800 text-app-textMuted dark:text-app-darkTextMuted'}`}>
-                                                        <Icon name={isFailed ? 'alert' : (inc ? 'arrowDownLeft' : (tx.icon || 'shoppingBag'))} size={18} />
+                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isFailed ? 'bg-red-100 dark:bg-red-900/30 text-app-red' : inc ? 'bg-app-green/10 text-app-green' : tx.type === 'expense' && txIcon === 'arrowDownLeft' ? 'bg-app-red/10 text-app-red' : 'bg-gray-50 dark:bg-gray-800 text-app-textMuted dark:text-app-darkTextMuted'}`}>
+                                                        <Icon name={isFailed ? 'alert' : txIcon} size={18} />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <p className={`font-semibold text-sm truncate ${isFailed ? 'text-app-red' : ''}`}>{tx.merchant}</p>
@@ -3162,7 +3176,7 @@
             const started = useChartAnim(isActive, 120);
             const pct = diagramPercent(value, max);
             const animatedPct = useAnimatedPercent({ value: started ? pct : 0, duration: 800 });
-            const color = pct > 80 ? '#EF4444' : pct > 50 ? '#F59E0B' : '#10B981';
+            const color = pct <= 20 ? '#EF4444' : pct <= 50 ? '#F59E0B' : '#10B981';
             return (
                 <div className="relative w-full max-w-[260px] h-[130px]">
                     <svg viewBox="0 0 140 70" className="w-full h-full">
@@ -3173,7 +3187,7 @@
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
                         <span className="text-4xl font-black text-app-text dark:text-white tabular-nums">{formatDiagramPercent(animatedPct)}</span>
-                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max)} €</span>
+                        <span className="text-xs text-app-textMuted dark:text-gray-400 font-medium mt-1 tabular-nums">{fmt(value)} € von {fmt(max)} € übrig</span>
                     </div>
                 </div>
             );
@@ -3373,11 +3387,11 @@
             const filteredExpenses = filteredTxs.filter(t => t.type === 'expense' && !t.failed).reduce((s, t) => s + t.amount, 0);
             const comparisonTotal = filteredIncome + filteredPocket + filteredExpenses;
             const comparisonParts = [
-                { label: 'Einnahmen', description: 'Gesamte Einnahmen', amount: filteredIncome, sign: '+', icon: 'arrowDownLeft',
+                { label: 'Einnahmen', description: 'Gesamte Einnahmen', amount: filteredIncome, sign: '+', icon: 'arrowUpRight',
                     color: '#10B981', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green', tone: 'text-app-green' },
                 { label: 'Pocket', description: 'Einzahlungen ins Pocket', amount: filteredPocket, sign: '−', icon: 'savings',
                     color: '#F97316', badge: 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400', tone: 'text-orange-700 dark:text-orange-400' },
-                { label: 'Ausgaben', description: 'Gesamte Ausgaben', amount: filteredExpenses, sign: '−', icon: 'arrowUpRight',
+                { label: 'Ausgaben', description: 'Gesamte Ausgaben', amount: filteredExpenses, sign: '−', icon: 'arrowDownLeft',
                     color: '#EF4444', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red', tone: 'text-app-red' },
             ].map(part => ({ ...part, percent: diagramPercent(part.amount, comparisonTotal) }));
             const budget = timeFilter === 'week' ? state.weeklyLimit.amount : state.budgetTotal;
@@ -3452,14 +3466,14 @@
                                         <div key={tx.id} className="flex items-center justify-between bg-app-field p-3 rounded-xl border border-gray-200 dark:border-white/5">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-white/5 flex items-center justify-center text-app-textMuted dark:text-white shrink-0">
-                                                    <Icon name={tx.icon || 'shoppingBag'} size={18} />
+                                                    <Icon name={transactionIcon(tx)} size={18} className={tx.type === 'income' ? 'text-app-green' : tx.type === 'expense' && transactionIcon(tx) === 'arrowDownLeft' ? 'text-app-red' : ''} />
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className="text-sm font-bold text-app-text dark:text-white truncate">{tx.merchant}</p>
                                                     <p className="text-[10px] text-app-textMuted dark:text-gray-400 mt-0.5">{new Date(tx.date).toLocaleDateString('de-DE')}</p>
                                                 </div>
                                             </div>
-                                            <p className="text-sm font-bold text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                            <p className={'text-sm font-bold shrink-0 ml-2 ' + (tx.type === 'income' ? 'text-app-green' : 'text-app-red')}>{tx.type === 'income' ? '+' : '−'}{fmt(tx.amount)} €</p>
                                         </div>
                                     ))}
                                 </div>
@@ -3506,7 +3520,7 @@
                                                 <div key={tx.id} className="flex items-center justify-between border-b border-gray-200 dark:border-white/5 last:border-0 pb-2 last:pb-0">
                                                     <div className="flex items-center gap-3 min-w-0">
                                                         <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-white/5 flex items-center justify-center text-app-textMuted dark:text-gray-300 shrink-0">
-                                                            <Icon name={tx.icon || 'shoppingBag'} size={14} />
+                                                            <Icon name={transactionIcon(tx)} size={14} className={tx.type === 'income' ? 'text-app-green' : tx.type === 'expense' && transactionIcon(tx) === 'arrowDownLeft' ? 'text-app-red' : ''} />
                                                         </div>
                                                         <div className="min-w-0">
                                                             <p className="text-sm font-semibold text-app-text dark:text-white truncate">{tx.merchant}</p>
@@ -3527,7 +3541,7 @@
                 }
                 const summaryRows = budgetView ? [
                     { label: 'Genutzt', description: 'Ausgaben in diesem Zeitraum', amount: filteredExpenses,
-                        percent: diagramPercent(filteredExpenses, budget), icon: 'arrowUpRight', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red' },
+                        percent: diagramPercent(filteredExpenses, budget), icon: 'arrowDownLeft', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red' },
                     { label: 'Übrig', description: 'Verbleibendes Budget', amount: budgetRemaining,
                         percent: diagramPercent(budgetRemaining, budget), icon: 'check', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green' },
                     { label: timeFilter === 'week' ? 'Wochenbudget' : 'Monatsbudget', description: 'Gesetztes Limit', amount: budget,
@@ -3560,11 +3574,15 @@
                             <h1 className="mb-4 px-5 text-center text-xl font-bold tracking-tight">Finanzen im Überblick</h1>
                             <div className="text-center mb-4 px-5">
                                 <p className="text-sm font-semibold text-app-textMuted dark:text-gray-400 mb-1">
-                                    {chartIndex === 0 ? "Netto" : "Budget & Limit"}
+                                    {['Finanzübersicht – Netto', 'Ausgaben', 'Budget & Limit', 'Ausgaben'][chartIndex]}
                                 </p>
+                                {budgetView && <p className="mb-1 text-xs font-semibold text-app-textMuted">Übrig</p>}
                                 <h2 className="text-5xl font-black text-app-text dark:text-white tracking-tight">
-                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome - filteredExpenses - filteredPocket} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
+                                    {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome - filteredExpenses - filteredPocket} />
+                                        : budgetView ? <AnimatedCurrency value={budgetRemaining} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
                                 </h2>
+                                {budgetView && filteredExpenses > budget && <p role="status" className="mt-2 text-xs font-semibold text-app-red">Überzogen um {fmt(filteredExpenses - budget)} €</p>}
+                                {budgetView && budget <= 0 && <p className="mt-1 text-xs text-app-textMuted">Kein Budget festgelegt.</p>}
                             </div>
 
                             <div className="flex justify-center mb-6 relative z-50">
@@ -3613,7 +3631,7 @@
                                     </div>
 
                                     <div className="w-full h-full shrink-0 flex items-center justify-center px-5">
-                                        <GaugeChart value={filteredExpenses} max={budget} isActive={budgetView} />
+                                        <GaugeChart value={budgetRemaining} max={budget} isActive={budgetView} />
                                     </div>
 
                                     <div className="w-full h-full shrink-0 flex flex-col items-center justify-center px-2">
@@ -3686,14 +3704,14 @@
                                                     <div key={tx.id} className="flex items-center justify-between bg-app-field p-3 rounded-xl border border-gray-200 dark:border-white/5">
                                                         <div className="flex items-center gap-3">
                                                             <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-white/5 flex items-center justify-center text-app-textMuted dark:text-white shrink-0">
-                                                                <Icon name={tx.icon || 'shoppingBag'} size={18} />
+                                                                <Icon name={transactionIcon(tx)} size={18} className={tx.type === 'income' ? 'text-app-green' : tx.type === 'expense' && transactionIcon(tx) === 'arrowDownLeft' ? 'text-app-red' : ''} />
                                                             </div>
                                                             <div className="min-w-0">
                                                                 <p className="text-sm font-bold text-app-text dark:text-white truncate">{tx.merchant}</p>
                                                                 <p className="text-[10px] text-app-textMuted dark:text-gray-400 mt-0.5">{tx.category} · {new Date(tx.date).toLocaleDateString('de-DE')}</p>
                                                             </div>
                                                         </div>
-                                                        <p className="text-sm font-bold text-app-text dark:text-white shrink-0 ml-2">-{fmt(tx.amount)} €</p>
+                                                        <p className={'text-sm font-bold shrink-0 ml-2 ' + (tx.type === 'income' ? 'text-app-green' : 'text-app-red')}>{tx.type === 'income' ? '+' : '−'}{fmt(tx.amount)} €</p>
                                                     </div>
                                                 ))
                                             )}
@@ -4361,7 +4379,8 @@
 
             return (
                 <article aria-label={pocket.name} className="pocket-card">
-                    <button ref={toggle} type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={onToggle}
+                    <button ref={toggle} type="button" aria-expanded={pocket.closed ? expanded : undefined}
+                        aria-controls={pocket.closed ? detailsId : 'pocket-detail-view'} aria-haspopup={pocket.closed ? undefined : 'dialog'} onClick={onToggle}
                         className="flex min-h-[72px] w-full items-center gap-3 rounded-[18px] px-4 py-3 text-left">
                         <PocketThumb pocket={pocket} />
                         <span className="min-w-0 flex-1">
@@ -4369,9 +4388,9 @@
                             {pocket.closed && <span className="block text-xs text-app-textMuted">Geschlossen</span>}
                         </span>
                         {!expanded && !pocket.closed && <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(pocket.balance)} €</span>}
-                        <Icon name={expanded ? 'chevUp' : 'chevDown'} size={16} className="shrink-0 text-app-textMuted" />
+                        <Icon name={pocket.closed ? (expanded ? 'chevUp' : 'chevDown') : 'chevronRight'} size={16} className="shrink-0 text-app-textMuted" />
                     </button>
-                    <div id={detailsId} ref={content} className="pocket-disclosure" data-open={expanded}
+                    {pocket.closed && <div id={detailsId} ref={content} className="pocket-disclosure" data-open={expanded}
                         aria-hidden={!expanded} inert={expanded ? undefined : ''} onKeyDown={event => {
                             if (event.key === 'Escape') {
                                 event.stopPropagation();
@@ -4382,24 +4401,71 @@
                         <div className="min-h-0 overflow-hidden">
                             {visible && <div className="pocket-disclosure-body space-y-5" role="region" aria-label={pocket.name + ' Details'}>
                                 <p className="pocket-overview-balance max-w-full font-bold tracking-tight tabular-nums">{fmt(pocket.balance)} €</p>
-                                {!pocket.closed && <PocketActions onAction={mode => onAction(mode, pocket.id)} />}
-                                <PocketGoal pocket={pocket} onEdit={pocket.closed ? undefined : () => onAction('goal', pocket.id)} />
+                                <PocketGoal pocket={pocket} />
                                 <PocketHistory pocket={pocket} />
                                 {pocket.closed && pocket.balance === 0 && <button type="button"
                                     className="min-h-[44px] text-left text-xs font-semibold text-red-700 underline underline-offset-4 dark:text-red-400"
                                     onClick={() => onAction('delete', pocket.id)}>Pocket endgültig löschen</button>}
                             </div>}
                         </div>
-                    </div>
+                    </div>}
                 </article>
             );
         }
 
-        function PocketOverview({ onWishlist, onLegacyGoal }) {
+        function PocketDetailView({ open, pocket, blocked, onClose, onAction }) {
+            const visible = useMotionPresence(open);
+            const back = useRef(null);
+            useLayoutEffect(() => {
+                if (!open) return;
+                const trigger = document.activeElement;
+                back.current?.focus({ preventScroll: true });
+                return () => {
+                    if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+                };
+            }, [open]);
+            if (!visible || !pocket) return null;
+            return ReactDOM.createPortal(
+                <div id="pocket-detail-view" role="dialog" aria-label="Pocket-Details" aria-modal="true" aria-hidden={!open || blocked}
+                    data-open={open} inert={!open || blocked ? '' : undefined}
+                    className="motion-presence motion-sheet absolute inset-0 z-[180] flex flex-col bg-app-bg text-app-text"
+                    onTouchStart={e => e.stopPropagation()} onTouchEnd={e => e.stopPropagation()} onKeyDown={e => {
+                        if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+                        if (e.key === 'Tab') {
+                            const buttons = [...e.currentTarget.querySelectorAll('button:not(:disabled)')];
+                            const edge = e.shiftKey ? buttons[0] : buttons.at(-1);
+                            if (document.activeElement === edge) {
+                                e.preventDefault();
+                                (e.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+                            }
+                        }
+                    }}>
+                    <header className="safe-top shrink-0 border-b border-app-border px-4 pb-3 pt-4">
+                        <button ref={back} type="button" className={pocketButtonClass + ' flex items-center gap-2'} onClick={onClose}>
+                            <Icon name="chevronRight" size={16} className="rotate-180" />Zurück zur Pocket-Übersicht
+                        </button>
+                    </header>
+                    <div className="pocket-ui min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-10 pt-5">
+                        <div className="flex flex-col items-center gap-3 py-3 text-center">
+                            {pocket.image ? <img src={pocket.image} alt="" className="h-20 w-20 rounded-2xl object-cover" /> : <PocketThumb pocket={pocket} />}
+                            <h2 className="max-w-full break-words text-base font-semibold">{pocket.name}</h2>
+                            <p className="pocket-overview-balance max-w-full font-bold tracking-tight tabular-nums">{fmt(pocket.balance)} €</p>
+                        </div>
+                        <PocketActions onAction={mode => onAction(mode, pocket.id)} />
+                        <PocketGoal pocket={pocket} onEdit={() => onAction('goal', pocket.id)} />
+                        <PocketHistory pocket={pocket} />
+                    </div>
+                </div>, document.getElementById('root')
+            );
+        }
+
+        function PocketOverview() {
             const { state } = useApp();
             const [selected, setSelected] = useState(null);
             const [request, setRequest] = useState(null);
             const [editorOpen, setEditorOpen] = useState(false);
+            const [detailId, setDetailId] = useState(null);
+            const [detailOpen, setDetailOpen] = useState(false);
             const newPocket = useRef(null);
             const items = getPockets(state);
             const active = items.filter(pocket => !pocket.closed);
@@ -4410,11 +4476,17 @@
                 setRequest({ mode, id, name: pocket?.name ?? '' });
                 setEditorOpen(true);
             };
-            const renderPocket = pocket => <PocketCard key={pocket.id} pocket={pocket} expanded={pocket.id === selected}
-                onToggle={() => setSelected(current => current === pocket.id ? null : pocket.id)} onAction={openEditor} />;
+            const renderPocket = pocket => <PocketCard key={pocket.id} pocket={pocket} expanded={pocket.closed && pocket.id === selected}
+                onToggle={() => {
+                    if (pocket.closed) setSelected(current => current === pocket.id ? null : pocket.id);
+                    else { setSelected(null); setDetailId(pocket.id); setDetailOpen(true); }
+                }} onAction={openEditor} />;
             const pocketSaved = id => {
                 setSelected(id);
-                if (id === null) newPocket.current?.focus({ preventScroll: true });
+                if (id === null) {
+                    setDetailOpen(false);
+                    newPocket.current?.focus({ preventScroll: true });
+                }
             };
 
             return (
@@ -4435,10 +4507,8 @@
                             {archived.map(renderPocket)}
                         </section>
                     </>}
-                    <div className="mt-4 flex flex-wrap gap-x-4 border-t border-app-border pt-1 text-xs font-semibold text-app-textMuted">
-                        <button type="button" className="min-h-[44px] underline underline-offset-4" onClick={onWishlist}>Wunschliste</button>
-                        <button type="button" className="min-h-[44px] underline underline-offset-4" onClick={onLegacyGoal}>Bisheriges Sparziel verwalten</button>
-                    </div>
+                    {detailId && <PocketDetailView open={detailOpen} pocket={items.find(item => item.id === detailId)}
+                        blocked={editorOpen} onClose={() => setDetailOpen(false)} onAction={openEditor} />}
                     {request && <PocketActionSheet open={editorOpen} request={request} onClose={() => setEditorOpen(false)} onPocketSaved={pocketSaved} />}
                 </section>
             );
@@ -4565,8 +4635,6 @@
 
         function WidgetsPage() {
             const { state, challengeJourney: { journey, start } } = useApp();
-            const [showWishlist, setShowWishlist] = useState(false);
-            const [showSavings, setShowSavings] = useState(false);
             const [showMap, setShowMap] = useState(false);
             const [showEditWeekly, setShowEditWeekly] = useState(false);
             const [showEditGaming, setShowEditGaming] = useState(false);
@@ -4629,7 +4697,7 @@
                             <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-app-accent">Reise ansehen <Icon name="chevronRight" size={14} /></span>
                         </span>
                     </button>
-                    <PocketOverview onWishlist={() => setShowWishlist(true)} onLegacyGoal={() => setShowSavings(true)} />
+                    <PocketOverview />
 
                     <div className="grid grid-cols-2 gap-3 mb-4">
                         <Card className="p-4 cursor-pointer transition-transform" delay={260} onClick={() => setShowEditWeekly(true)}>
@@ -4650,8 +4718,6 @@
                         </Card>
                     </div>
 
-                    <WishlistModal open={showWishlist} onClose={() => setShowWishlist(false)} />
-                    <SavingsGoalModal open={showSavings} onClose={() => setShowSavings(false)} />
                     <ChallengeMapModal open={showMap} onClose={() => setShowMap(false)} />
                     <EditWeeklyLimitModal open={showEditWeekly} onClose={() => setShowEditWeekly(false)} />
                     <EditGamingLimitModal open={showEditGaming} onClose={() => setShowEditGaming(false)} />
