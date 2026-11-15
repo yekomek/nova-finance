@@ -24,7 +24,9 @@
                             selected: 'hsl(var(--nova-selected) / <alpha-value>)',
                             text: 'hsl(var(--nova-text) / <alpha-value>)', darkText: 'hsl(var(--nova-text) / <alpha-value>)',
                             textMuted: 'hsl(var(--nova-muted) / <alpha-value>)', darkTextMuted: 'hsl(var(--nova-muted) / <alpha-value>)',
-                            green: '#10B981', red: '#EF4444', pink: '#EC4899', purple: '#8B5CF6', amber: '#F59E0B'
+                            green: 'hsl(var(--nova-green) / <alpha-value>)', red: 'hsl(var(--nova-red) / <alpha-value>)',
+                            pink: 'hsl(var(--nova-pink) / <alpha-value>)', purple: 'hsl(var(--nova-purple) / <alpha-value>)',
+                            amber: 'hsl(var(--nova-amber) / <alpha-value>)'
                         }
                     },
                     fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
@@ -54,6 +56,13 @@
             --nova-selected: 216 34% 23%;
             --nova-text: 216 12% 96%;
             --nova-muted: 216 12% 72%;
+            --nova-green: 160.11834 84.0796% calc(39.41176% - 16% * var(--nova-mode));
+            --nova-red: 0 84.23645% calc(60.19608% - 18% * var(--nova-mode));
+            --nova-pink: 330.36585 81.18812% calc(60.39216% - 25% * var(--nova-mode));
+            --nova-purple: 258.31169 89.53488% calc(66.27451% - 28% * var(--nova-mode));
+            --nova-amber: 37.69231 92.12598% calc(50.19608% - 23% * var(--nova-mode));
+            --nova-orange: 24.5815 94.97908% calc(53.13725% - 22% * var(--nova-mode));
+            --nova-control-edge: #828b99;
             --motion-quick: 180ms;
             --motion-standard: 280ms;
             --motion-spatial: 360ms;
@@ -147,6 +156,43 @@
         .nova-wallpaper-active :is(.home-header, .home-balance, .home-actions, .home-section-title, nav) { backdrop-filter: blur(10px); }
         .appearance-panel :is(button, input):focus-visible { outline: 2px solid hsl(var(--nova-accent)); outline-offset: 2px; }
         #root :is(input, textarea)::placeholder { color: hsl(var(--nova-muted)); opacity: 1; }
+        /* Keep decorative separators subtle. Fields and state indicators need a stronger edge. */
+        :root:not(.dark) #root :is(input, textarea, select).border-app-border:not(:disabled) {
+            border-color: var(--nova-control-edge);
+        }
+        :root:not(.dark) #root .search-morph[data-open="true"] { --search-border: var(--nova-control-edge); }
+        :root:not(.dark) #root :is(button, input, textarea, select, a):focus-visible {
+            outline: 2px solid hsl(var(--nova-accent));
+            outline-offset: 2px;
+        }
+        :root:not(.dark) #root .search-content:focus-visible {
+            outline: none; /* The enclosing search field already has a focus ring. */
+        }
+        :root:not(.dark) #root .appearance-panel [role="switch"][aria-checked="false"] > span[aria-hidden],
+        :root:not(.dark) #root .chart-page-dot[aria-pressed="false"] {
+            background-color: var(--nova-control-edge);
+        }
+        :root:not(.dark) #root .pocket-card { border-color: hsl(var(--nova-line)); }
+        :root:not(.dark) #root .journey-station[data-state="active"] .journey-task-card {
+            border-color: var(--journey-blue);
+        }
+        :root:not(.dark) #root .journey-track { stroke: var(--nova-control-edge); }
+
+        /* Category colors are user data. Limit their lightness only where they paint icons or graphs. */
+        :is(.category-badge, .progress-fill) { background-color: var(--category-color); }
+        .category-glyph { color: var(--category-color); }
+        :root:not(.dark) #root .weekly-limit-icon { --category-color: #14b8a6; }
+        :root:not(.dark) #root :is(.category-badge, .category-glyph, .chart-circle, .progress-fill, .weekly-limit-icon) {
+            --category-ink: color-mix(in srgb, var(--category-color) 50%, #111827);
+        }
+        @supports (color: oklch(from white min(l, .53) c h)) {
+            :root:not(.dark) #root :is(.category-badge, .category-glyph, .chart-circle, .progress-fill, .weekly-limit-icon) {
+                --category-ink: oklch(from var(--category-color) min(l, .53) c h);
+            }
+        }
+        :root:not(.dark) #root :is(.category-badge, .progress-fill) { background-color: var(--category-ink); }
+        :root:not(.dark) #root :is(.category-glyph, .weekly-limit-icon) { color: var(--category-ink); }
+        :root:not(.dark) #root .chart-circle { stroke: var(--category-ink); }
         .pages-slider { display: flex; transition: transform var(--motion-spatial) var(--motion-ease); }
         .pages-slider > .page { flex: 0 0 100%; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; }
 
@@ -751,11 +797,11 @@
                 bg: '0 0% calc(100% * var(--nova-mode))',
                 card: '240 calc(4.762% * (1 - var(--nova-mode))) calc(8.235% + 91.765% * var(--nova-mode))',
                 field: '220 calc(11.764% + 8.236% * var(--nova-mode)) calc(13.333% + 83.726% * var(--nova-mode))',
-                line: '220 calc(3.704% + 9.339% * var(--nova-mode)) calc(15.882% + 75.098% * var(--nova-mode))',
+                line: '220 calc(3.704% + 10.296% * var(--nova-mode)) calc(15.882% + 65.118% * var(--nova-mode))',
                 text: '240 calc(4.762% * var(--nova-mode)) calc(98.039% - 93.921% * var(--nova-mode))',
-                muted: '220 calc(11.4% - 2.4% * var(--nova-mode)) calc(64.9% - 18.8% * var(--nova-mode))',
+                muted: '220 calc(11.4% + 1.6% * var(--nova-mode)) calc(64.9% - 30.9% * var(--nova-mode))',
                 selected: '214 calc(40% + 60% * var(--nova-mode)) calc(21% + 75% * var(--nova-mode))',
-                primary: '213 94% 60%',
+                primary: '213 94% calc(60% - 21% * var(--nova-mode))',
                 accent: '214 calc(94% - 25% * var(--nova-mode)) calc(70% - 31% * var(--nova-mode))',
             };
             Object.entries(roles).forEach(([role, value]) => root.style.setProperty('--nova-' + role, value));
@@ -2223,7 +2269,7 @@
             const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
             return (
                 <div className={`w-full bg-app-field rounded-full overflow-hidden ${height}`}>
-                    <div className="h-full rounded-full bar-growth" style={{ width: started ? `${pct}%` : '0%', backgroundColor: color }} />
+                    <div className="h-full rounded-full bar-growth progress-fill" style={{ width: started ? `${pct}%` : '0%', '--category-color': color }} />
                 </div>
             );
         };
@@ -3035,7 +3081,7 @@
                                     </div>
                                 </section>}
                                 {importError && <p role="alert" className="text-sm text-app-red">{importError}</p>}
-                                <button disabled={importBusy} onClick={() => { if (window.confirm('Wirklich alle Daten löschen? Dies kann nicht rückgängig gemacht werden.')) { resetAll(); closeData(); onClose(); } }} className="w-full py-4 rounded-2xl bg-red-500/10 text-red-500 font-bold text-sm flex items-center justify-center gap-2 hover:bg-red-500 hover:text-white transition-colors border border-red-500/20">
+                                <button disabled={importBusy} onClick={() => { if (window.confirm('Wirklich alle Daten löschen? Dies kann nicht rückgängig gemacht werden.')) { resetAll(); closeData(); onClose(); } }} className="w-full py-4 rounded-2xl bg-app-red/10 dark:bg-red-500/10 text-app-red dark:text-red-500 font-bold text-sm flex items-center justify-center gap-2 hover:bg-app-red dark:hover:bg-red-500 hover:text-white dark:hover:text-white transition-colors border border-app-red/20 dark:border-red-500/20">
                                     <Icon name="trash" size={18} /> App zurücksetzen
                                 </button>
                                 <p className="text-xs text-app-textMuted">Beim Zurücksetzen bleiben deine Challenge-Reise und dein Reise-Token erhalten.</p>
@@ -3206,12 +3252,12 @@
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <p className={`font-semibold text-sm truncate ${isFailed ? 'text-app-red' : ''}`}>{tx.merchant}</p>
-                                                        <p className={`text-[11px] truncate ${isFailed ? 'text-red-400' : 'text-app-textMuted dark:text-app-darkTextMuted'}`}>{isFailed ? 'Fehlgeschlagen · Guthaben zu niedrig' : `${tx.category} · ${new Date(tx.date).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}</p>
+                                                        <p className={`text-[11px] truncate ${isFailed ? 'text-app-red dark:text-red-400' : 'text-app-textMuted dark:text-app-darkTextMuted'}`}>{isFailed ? 'Fehlgeschlagen · Guthaben zu niedrig' : `${tx.category} · ${new Date(tx.date).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}</p>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-2 shrink-0">
                                                     <span className={`font-bold text-sm tabular-nums ${isFailed ? 'text-app-red line-through decoration-2' : (inc ? 'text-app-green' : '')}`}>{inc ? '+' : '-'}{fmt(tx.amount)} €</span>
-                                                    {tx.type !== 'pocket-return' && <button onClick={() => confirmDelete(tx)} className="p-1.5 text-gray-300 hover:text-app-red transition-colors"><Icon name="trash" size={15} /></button>}
+                                                    {tx.type !== 'pocket-return' && <button onClick={() => confirmDelete(tx)} className="p-1.5 text-app-textMuted dark:text-gray-300 hover:text-app-red dark:hover:text-app-red transition-colors"><Icon name="trash" size={15} /></button>}
                                                 </div>
                                             </div>
                                         );
@@ -3234,7 +3280,7 @@
                                 <Card key={cat.id} className="overflow-hidden anim-slide-up">
                                     <div className="w-full flex items-center justify-between p-4">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: cat.color }}>
+                                            <div className="w-10 h-10 rounded-full flex items-center justify-center text-white category-badge" style={{ '--category-color': cat.color }}>
                                                 <Icon name={cat.icon || 'shoppingBag'} size={20} />
                                             </div>
                                             <div>
@@ -3282,7 +3328,7 @@
                                     opacity={isAnySelected && !isSelected ? 0.3 : 1}
                                     onClick={(e) => { e.stopPropagation(); setActiveCategory(isSelected ? null : seg); }}
                                     className={`chart-circle cursor-pointer ${isActive ? 'chart-circle-enter' : ''} ${isSelected ? 'drop-shadow-lg' : ''}`}
-                                    style={{ animationDelay: `${index * segmentDelay}ms` }}
+                                    style={{ animationDelay: `${index * segmentDelay}ms`, '--category-color': seg.color }}
                                 />
                             );
                         })}
@@ -3305,7 +3351,7 @@
             const started = useChartAnim(isActive, 120);
             const pct = diagramPercent(value, max);
             const animatedPct = useAnimatedPercent({ value: started ? pct : 0, duration: 800 });
-            const color = pct > 80 ? '#EF4444' : pct > 50 ? '#F59E0B' : '#10B981';
+            const color = pct > 80 ? 'hsl(var(--nova-red))' : pct > 50 ? 'hsl(var(--nova-amber))' : 'hsl(var(--nova-green))';
             return (
                 <div className="relative w-full max-w-[260px] h-[130px]">
                     <svg viewBox="0 0 140 70" className="w-full h-full">
@@ -3514,12 +3560,12 @@
             const comparisonTotal = filteredIncome + currentPocketBalance + filteredExpenses;
             const comparisonParts = [
                 { label: 'Einnahmen', description: 'Gesamte Einnahmen', amount: filteredIncome, sign: '+', icon: 'arrowUpRight',
-                    color: '#10B981', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green', tone: 'text-app-green' },
+                    color: 'hsl(var(--nova-green))', badge: 'bg-app-green/10 dark:bg-app-green/20 text-app-green', tone: 'text-app-green' },
                 { label: 'Pocket', description: 'Aktuelles Pocket-Guthaben',
                     amount: currentPocketBalance, sign: '−', icon: 'savings',
-                    color: '#F97316', badge: 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400', tone: 'text-orange-700 dark:text-orange-400' },
+                    color: 'hsl(var(--nova-orange))', badge: 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400', tone: 'text-orange-700 dark:text-orange-400' },
                 { label: 'Ausgaben', description: 'Gesamte Ausgaben', amount: filteredExpenses, sign: '−', icon: 'arrowDownLeft',
-                    color: '#EF4444', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red', tone: 'text-app-red' },
+                    color: 'hsl(var(--nova-red))', badge: 'bg-app-red/10 dark:bg-app-red/20 text-app-red', tone: 'text-app-red' },
             ].filter(part => part.label !== 'Pocket' || currentPocketBalance > 0)
                 .map(part => ({ ...part, percent: diagramPercent(part.amount, comparisonTotal) }));
             const selectedBudget = timeFilter === 'week' ? state.weeklyLimit.amount : state.budgetTotal;
@@ -3623,7 +3669,7 @@
                                     className="w-full flex items-center justify-between py-4 px-2 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors rounded-xl"
                                 >
                                     <div className="flex items-center gap-4">
-                                        <div className="w-12 h-12 rounded-full flex items-center justify-center text-white shadow-lg" style={{ backgroundColor: cat.color }}>
+                                        <div className="w-12 h-12 rounded-full flex items-center justify-center text-white shadow-lg category-badge" style={{ '--category-color': cat.color }}>
                                             <Icon name={cat.icon || 'shoppingBag'} size={24} />
                                         </div>
                                         <div className="text-left">
@@ -3771,7 +3817,7 @@
                             <div className="flex justify-center gap-2 mb-6 shrink-0">
                                 {['Finanzübersicht', 'Ausgaben nach Kategorie', 'Budgetansicht', 'Ausgabenverlauf'].map((label, i) => (
                                     <button key={label} type="button" aria-label={label} aria-pressed={chartIndex === i} onClick={() => setChartIndex(i)}
-                                        className={ `h-1.5 rounded-full transition-all duration-300 ${chartIndex === i ? 'w-4 bg-app-text dark:bg-white' : 'w-1.5 bg-gray-300 dark:bg-white/20 hover:bg-gray-400 dark:hover:bg-white/40'}` } />
+                                        className={ `chart-page-dot h-1.5 rounded-full transition-all duration-300 ${chartIndex === i ? 'w-4 bg-app-text dark:bg-white' : 'w-1.5 bg-gray-300 dark:bg-white/20 hover:bg-gray-400 dark:hover:bg-white/40'}` } />
                                 ))}
                             </div>
 
@@ -3962,8 +4008,8 @@
                                         <div key={w.id} className={`rounded-xl px-3 py-2.5 anim-slide-up border transition-colors ${w.completed ? 'bg-gray-50/50 dark:bg-gray-900/20 border-transparent' : 'bg-app-field border-app-border dark:border-app-darkBorder'} ${w.priority && !w.completed ? 'border-app-amber/40' : ''}`}>
                                             {isWishOfMonth && (
                                                 <div className="flex items-center gap-1 mb-1.5">
-                                                    <Icon name="star" size={10} className="text-amber-500 fill-amber-500" />
-                                                    <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">Wunsch des Monats</span>
+                                                    <Icon name="star" size={10} className="text-app-amber dark:text-amber-500 fill-app-amber dark:fill-amber-500" />
+                                                    <span className="text-[10px] font-semibold text-app-amber dark:text-amber-400">Wunsch des Monats</span>
                                                 </div>
                                             )}
                                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3980,7 +4026,7 @@
                                                     <div className="min-w-0 flex-1">
                                                         <div className="flex items-center gap-1.5">
                                                             <p className={`text-sm font-semibold truncate transition-colors ${w.completed ? 'line-through text-app-textMuted dark:text-app-darkTextMuted' : ''}`}>{w.name}</p>
-                                                            {w.priority && !w.completed && <Icon name="star" size={10} className="text-amber-500 fill-amber-500 shrink-0" />}
+                                                            {w.priority && !w.completed && <Icon name="star" size={10} className="text-app-amber dark:text-amber-500 fill-app-amber dark:fill-amber-500 shrink-0" />}
                                                         </div>
                                                         <div className="flex items-center gap-1.5 mt-0.5">
                                                             {w.category && <span className="text-[9px] font-semibold text-app-textMuted dark:text-app-darkTextMuted bg-gray-200 dark:bg-white/10 px-1.5 py-0.5 rounded-full">{w.category}</span>}
@@ -3991,16 +4037,16 @@
                                                 <div className="ml-auto flex items-center gap-0.5 shrink-0">
                                                     {!w.completed && (
                                                         <>
-                                                            <button onClick={() => setWishPriority(w.id, !w.priority)} className={`p-1.5 transition-colors ${w.priority ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`} title="Priorität">
-                                                                <Icon name="star" size={14} className={w.priority ? 'fill-amber-500' : ''} />
+                                                            <button onClick={() => setWishPriority(w.id, !w.priority)} className={`p-1.5 transition-colors ${w.priority ? 'text-app-amber dark:text-amber-500' : 'text-app-textMuted dark:text-gray-400 hover:text-app-amber dark:hover:text-amber-500'}`} title="Priorität">
+                                                                <Icon name="star" size={14} className={w.priority ? 'fill-app-amber dark:fill-amber-500' : ''} />
                                                             </button>
-                                                            <button onClick={() => applyWishToSavings(w)} className="p-1.5 text-gray-400 hover:text-app-pink transition-colors" title="Als Sparziel">
+                                                            <button onClick={() => applyWishToSavings(w)} className="p-1.5 text-app-textMuted dark:text-gray-400 hover:text-app-pink dark:hover:text-app-pink transition-colors" title="Als Sparziel">
                                                                 <Icon name="target" size={14} />
                                                             </button>
                                                         </>
                                                     )}
-                                                    <button onClick={() => handleEditClick(w)} className="p-1.5 text-gray-400 hover:text-app-accent transition-colors"><Icon name="pencil" size={14} /></button>
-                                                    <button onClick={() => deleteWish(w.id)} className="p-1.5 text-gray-400 hover:text-app-red transition-colors"><Icon name="trash" size={14} /></button>
+                                                    <button onClick={() => handleEditClick(w)} className="p-1.5 text-app-textMuted dark:text-gray-400 hover:text-app-accent dark:hover:text-app-accent transition-colors"><Icon name="pencil" size={14} /></button>
+                                                    <button onClick={() => deleteWish(w.id)} className="p-1.5 text-app-textMuted dark:text-gray-400 hover:text-app-red dark:hover:text-app-red transition-colors"><Icon name="trash" size={14} /></button>
                                                 </div>
                                             </div>
                                             {!w.completed && (
@@ -4054,7 +4100,7 @@
 
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <Icon name="star" size={14} className={priority ? 'text-amber-500 fill-amber-500' : 'text-gray-400'} />
+                                    <Icon name="star" size={14} className={priority ? 'text-app-amber dark:text-amber-500 fill-app-amber dark:fill-amber-500' : 'text-gray-400'} />
                                     <span className="text-xs font-semibold">Als wichtigsten markieren</span>
                                 </div>
                                 <button onClick={() => setPriority(v => !v)} className={`w-11 h-6 rounded-full p-0.5 transition-colors ${priority ? 'bg-app-amber' : 'bg-gray-300 dark:bg-gray-700'}`}>
@@ -4828,13 +4874,13 @@
 
                     <div className="grid grid-cols-2 gap-3 mb-4">
                         <Card className="p-4 cursor-pointer transition-transform" delay={260} onClick={() => setShowEditWeekly(true)}>
-                            <div className="flex items-center gap-1.5 mb-2"><Icon name="calendar" size={14} style={{ color: weeklyBaseColor }} /><span className="text-[11px] font-bold">Wochenlimit</span></div>
+                            <div className="flex items-center gap-1.5 mb-2"><Icon name="calendar" size={14} className="weekly-limit-icon" /><span className="text-[11px] font-bold">Wochenlimit</span></div>
                             <div className="flex justify-between text-[10px] font-bold mb-2 tabular-nums"><span className="text-app-textMuted dark:text-app-darkTextMuted">Woche</span><span>{fmt(weeklyExpenses, 0)} / {fmt(state.weeklyLimit.amount, 0)} €</span></div>
                             <ProgressBar value={weeklyExpenses} max={state.weeklyLimit.amount} color={weeklyLimitColor} delay={280} />
                         </Card>
                         <Card className="p-4 cursor-pointer transition-transform" delay={300} onClick={() => setShowEditGaming(true)}>
                             <div className="flex items-center gap-1.5 mb-2">
-                                <div style={{ color: gamingBaseColor }}><Icon name={gamingIcon} size={14} /></div>
+                                <div className="category-glyph" style={{ '--category-color': gamingBaseColor }}><Icon name={gamingIcon} size={14} /></div>
                                 <span className="text-[11px] font-bold truncate">{state.gamingLimit.category}</span>
                             </div>
                             <div className="flex justify-between text-[10px] font-bold mb-2 tabular-nums">
@@ -5020,7 +5066,7 @@
                                         {state.categories.map(cat => (
                                             <div key={cat.id} className="flex items-center justify-between p-2.5 rounded-xl bg-app-field border border-transparent dark:border-white/5">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-full flex items-center justify-center text-white shadow-sm" style={{backgroundColor: cat.color}}>
+                                                    <div className="w-9 h-9 rounded-full flex items-center justify-center text-white shadow-sm category-badge" style={{ '--category-color': cat.color }}>
                                                         <Icon name={cat.icon || 'shoppingBag'} size={16}/>
                                                     </div>
                                                     <div>
@@ -5037,7 +5083,7 @@
                                                     className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                                                         cat.amount > 0 
                                                         ? 'bg-app-field text-gray-400 cursor-not-allowed'
-                                                        : 'bg-red-500 text-white shadow-lg shadow-red-500/30'
+                                                        : 'bg-app-red dark:bg-red-500 text-white shadow-lg shadow-app-red/30 dark:shadow-red-500/30'
                                                     }`}
                                                 >
                                                     <Icon name="trash" size={16}/>
