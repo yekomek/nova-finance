@@ -3704,7 +3704,6 @@
                                 {['Finanzübersicht', 'Ausgaben', 'Budget & Limit', 'Ausgaben'][chartIndex]}
                             </h1>
                             <div className="text-center mb-4 px-5">
-                                {budgetView && <p className="mb-1 text-xs font-semibold text-app-textMuted">Übrig</p>}
                                 <h2 className="text-5xl font-black text-app-text dark:text-white tracking-tight">
                                     {chartIndex === 0 ? <AnimatedCurrency value={filteredIncome - filteredExpenses - currentPocketBalance} />
                                         : budgetView ? <AnimatedCurrency value={budgetRemaining} /> : <AnimatedExpenseCurrency value={filteredExpenses} />}
