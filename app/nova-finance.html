@@ -897,10 +897,10 @@
             { title: 'Sparfuchs', desc: 'Zahle 10 € in ein Pocket', icon: 'target', metric: 'pocketDeposit', target: 10, unit: '€' },
             { title: 'Kategorien-Profi', desc: 'Nutze 3 verschiedene Ausgabenkategorien', icon: 'chart', metric: 'categories', target: 3, unit: 'Kategorien' },
             { title: 'Aktiv', desc: 'Erfasse 15 Transaktionen', icon: 'flame', metric: 'transactions', target: 15, unit: 'Transaktionen' },
-            { title: 'Pocket-Planer', desc: 'Lege für ein Pocket ein Sparziel fest', icon: 'star', metric: 'pocketGoal', target: 1, unit: 'Sparziel' },
+            { title: 'Pocket-Sparer', desc: 'Spare 50 € in deinem Pocket', icon: 'star', metric: 'pocketSingleSavings', target: 50, unit: '€' },
             { title: 'Sparer', desc: 'Spare 50 € in deinen Pockets', icon: 'savings', metric: 'pocketSavings', target: 50, unit: '€' },
             { title: 'Fortgeschritten', desc: 'Erfasse 30 Transaktionen', icon: 'flame', metric: 'transactions', target: 30, unit: 'Transaktionen' },
-            { title: 'Pocket-Meister', desc: 'Erreiche das Sparziel eines Pockets', icon: 'target', metric: 'pocketComplete', target: 1, unit: 'Sparziel' },
+            { title: 'Pocket-Meister', desc: 'Erreiche 2 Pocket-Ziele', icon: 'target', metric: 'pocketComplete', target: 2, unit: 'Ziele' },
         ];
         const JOURNEY_KEY = 'nova_challenge_journey_v1';
         const JOURNEY_TOKEN = 'nova-reise-token';
@@ -928,10 +928,14 @@
                     && new Set(pocket.ids).size === pocket.ids.length
                     && pocket.ids.every(id => typeof id === 'string' && id.length > 0 && id.length <= 128))
             );
-            // Accept old stage 7/10 targets until the active stage receives its Pocket baseline.
-            const validTarget = pockets === undefined && (completed === 6 || completed === 9)
-                ? (completed === 6 ? stage?.target === 3 || stage?.target === 1 : validJourneyAmount(stage?.target))
-                : stage?.target === challenge.target;
+            // Keep earlier active tasks readable while their target is upgraded in place.
+            let validTarget = stage?.target === challenge.target;
+            if (completed === 6) {
+                validTarget ||= stage?.target === 1 || (pockets === undefined && stage?.target === 3);
+            }
+            if (completed === 9) {
+                validTarget ||= pockets === undefined ? validJourneyAmount(stage?.target) : stage?.target === 1;
+            }
             return token === null && Number.isSafeInteger(stage?.startedAt) && stage.startedAt > 0
                 && Array.isArray(stage.ids) && stage.ids.every(id => typeof id === 'string')
                 && Number.isFinite(stage.savings) && stage.savings >= 0
@@ -966,16 +970,12 @@
         function journeyPocketProgress(state, stage, metric) {
             if (!stage.pockets) return 0;
             const snapshots = new Map(stage.pockets.map(pocket => [pocket.id, pocket]));
+            const reached = new Set();
             const open = getPockets(state).filter(pocket => !pocket.closed);
             const retainedTotal = Math.max(0, Math.round((open.reduce((sum, pocket) => sum + pocket.balance, 0)
                 - stage.pockets.reduce((sum, pocket) => sum + pocket.balance, 0)) * 100)) / 100;
             const values = open.map(pocket => {
                 const before = snapshots.get(pocket.id);
-                if (metric === 'pocketGoal') {
-                    const saved = state.pockets?.find(item => item.id === pocket.id);
-                    return pocket.target > 0 && saved?.target === pocket.target
-                        && pocket.target !== (before?.target ?? 0) ? 1 : 0;
-                }
                 const baseline = new Set(before?.ids ?? []);
                 const seen = new Set();
                 let cents = 0;
@@ -989,13 +989,14 @@
                 // Both a new movement and money still held above the entry balance are required.
                 const retained = Math.max(0, Math.min(cents, Math.round((pocket.balance - (before?.balance ?? 0)) * 100)));
                 if (metric === 'pocketComplete') {
-                    return retained > 0 && pocket.target > 0 && (before?.balance ?? 0) < pocket.target
-                        && pocket.balance >= pocket.target ? 1 : 0;
+                    if (retained > 0 && pocket.target > 0 && (before?.balance ?? 0) < pocket.target
+                        && pocket.balance >= pocket.target) reached.add(pocket.id);
+                    return 0;
                 }
                 return retained / 100;
             });
-            if (metric === 'pocketGoal') return values.some(value => value > 0) ? 1 : 0;
-            if (metric === 'pocketComplete') return retainedTotal > 0 && values.some(value => value > 0) ? 1 : 0;
+            if (metric === 'pocketComplete') return reached.size;
+            if (metric === 'pocketSingleSavings') return Math.max(0, ...values);
             const earned = metric === 'pocketSavings' ? values.reduce((sum, value) => sum + value, 0) : Math.max(0, ...values);
             return Math.round(Math.min(earned, retainedTotal) * 100) / 100;
         }
@@ -1004,7 +1005,7 @@
             const challenge = CHALLENGES[journey?.completed ?? 0];
             if (!challenge) return null;
             const stage = journey?.stage;
-            const target = stage?.target ?? challenge.target;
+            const target = challenge.metric.startsWith('pocket') ? challenge.target : stage?.target ?? challenge.target;
             if (!stage) return { current: 0, target };
             if (challenge.metric.startsWith('pocket')) {
                 return { current: Math.min(journeyPocketProgress(state, stage, challenge.metric), target), target };
@@ -1073,11 +1074,19 @@
             }, [state.ready, state.challengeJourney, update]);
 
             useEffect(() => {
-                if (!state.ready || !journey || !CHALLENGES[journey.completed]?.metric.startsWith('pocket')
-                    || journey.stage.pockets !== undefined) return;
-                // Rebase only the active legacy task. Completed stages and rewards stay intact.
-                update(current => current?.completed === journey.completed && current.stage?.pockets === undefined
-                    ? { ...current, stage: journeyStage(latestState.current, current.completed) } : current).catch(() => {});
+                const challenge = CHALLENGES[journey?.completed];
+                if (!state.ready || !journey || !challenge?.metric.startsWith('pocket')
+                    || (journey.stage.pockets !== undefined && journey.stage.target === challenge.target)) return;
+                update(current => {
+                    if (current?.completed !== journey.completed) return current;
+                    if (current.stage.pockets === undefined) {
+                        // Old standalone savings tasks still need their first Pocket baseline.
+                        return { ...current, stage: journeyStage(latestState.current, current.completed) };
+                    }
+                    if (current.stage.target === challenge.target) return current;
+                    // Preserve new actions already recorded against an existing Pocket baseline.
+                    return { ...current, stage: { ...current.stage, target: challenge.target } };
+                }).catch(() => {});
             }, [state.ready, state.pockets, state.savingsGoal, journey, update]);
 
             const progress = useMemo(() => journeyProgress(state, journey),
