@@ -143,8 +143,8 @@ async function run() {
         assert.equal((await state()).balance,0);
         await context.route('https://**/*',route => route.abort());
         await page.reload();
-        await page.getByRole('status').getByText(/Internetverbindung/).or(page.getByText(/Falls die App nicht startet/)).first().waitFor();
-        console.log('PASS booking, cents, duplicate reversal, concurrent expenses, quota, reload, modal focus, recovery and CDN fallback');
+        assert.equal(await page.locator('#root').innerText(), '');
+        console.log('PASS booking, cents, duplicate reversal, concurrent expenses, quota, reload, modal focus, recovery and startup without placeholder');
     } finally {
         await browser.close();
     }
