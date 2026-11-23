@@ -1723,7 +1723,7 @@
                         const pocket = getPockets(s).find(p => p.id === LEGACY_POCKET);
                         if (!pocket || pocket.closed || (expense && s.savingsGoal.current < tx.amount)
                             || pocket.history.some(entry => ['out', 'close'].includes(entry.kind))
-                            || s.transactions.some(t => t.type === 'income' && t.category === 'Sparen' && !t.failed && t.date >= tx.date))
+                            || s.transactions.some(t => t.id !== id && t.type === 'income' && t.category === 'Sparen' && !t.failed && t.date >= tx.date))
                             throw new Error('Diese Sparbuchung kann nicht mehr sicher rückgängig gemacht werden.');
                         next.savingsGoal = { ...s.savingsGoal, current: addMoneyValues(s.savingsGoal.current, expense ? -tx.amount : tx.amount) };
                     }

@@ -86,6 +86,15 @@ async function run() {
                 id:'alt',type:'expense',amount:150,merchant:'Sparziel: Altziel',
                 category:'Sparen',icon:'target',date:new Date().toISOString()
             }]};
+        const withdrawal = {...legacy, balance:277, totalIncome:810,
+            savingsGoal:{...legacy.savingsGoal,current:140}, transactions:[
+                {...legacy.transactions[0],id:'entnahme',type:'income',amount:10}, ...legacy.transactions
+            ]};
+        await page.evaluate(([k,s]) => localStorage.setItem(k,JSON.stringify(s)), [key,withdrawal]);
+        await reload();
+        assert.equal(await invoke('deleteTx','entnahme'),true);
+        assert.equal((await state()).savingsGoal.current,150);
+        assert.equal((await state()).balance,267);
         await page.evaluate(([k,s]) => localStorage.setItem(k,JSON.stringify(s)), [key,legacy]);
         await reload();
         assert.equal(await invoke('savePocket',{action:'close',id:'legacy-savings'}),'');
