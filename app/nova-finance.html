@@ -763,13 +763,6 @@
             );
         }
 
-        const mem = {};
-        const store = {
-            get(k) { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } },
-            set(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch {} },
-            del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch {} },
-        };
-
         const STORAGE_KEY = 'nova_v23_testdata';
         const RESTORE_KEY = 'nova_restore_v1';
         const BACKUP_LIMIT = 5 * 1024 * 1024;
@@ -843,21 +836,10 @@
         const getTestDate = (daysAgo) => new Date(Date.now() - daysAgo * 86400000).toISOString();
 
         const INITIAL = {
-            balance: 300,
-            totalIncome: 650,
-            totalExpenses: 350,
-            transactions: [
-                { id: 't1', type: 'income', amount: 50, merchant: 'Taschengeld', category: 'Einkommen', icon: 'plus', date: getTestDate(0) },
-                { id: 't2', type: 'expense', amount: 15, merchant: 'Bäckerei', category: 'Essen', icon: 'utensils', date: getTestDate(0) },
-                { id: 't3', type: 'expense', amount: 30, merchant: 'Steam', category: 'Gaming', icon: 'gamepad', date: getTestDate(2) },
-                { id: 't4', type: 'expense', amount: 10, merchant: 'Kino', category: 'Freizeit', icon: 'ticket', date: getTestDate(5) },
-                { id: 't5', type: 'expense', amount: 25, merchant: 'Zara', category: 'Kleidung', icon: 'shoppingBag', date: getTestDate(10) },
-                { id: 't6', type: 'income', amount: 100, merchant: 'Nachhilfe', category: 'Einkommen', icon: 'plus', date: getTestDate(20) },
-                { id: 't7', type: 'expense', amount: 50, merchant: 'Schulbuch', category: 'Schule', icon: 'school', date: getTestDate(40) },
-                { id: 't8', type: 'expense', amount: 200, merchant: 'PlayStation Store', category: 'Gaming', icon: 'gamepad', date: getTestDate(60) },
-                { id: 't9', type: 'income', amount: 500, merchant: 'Ferienjob', category: 'Einkommen', icon: 'plus', date: getTestDate(100) },
-                { id: 't10', type: 'expense', amount: 20, merchant: 'McDonalds', category: 'Essen', icon: 'utensils', date: getTestDate(400) },
-            ],
+            balance: 0,
+            totalIncome: 0,
+            totalExpenses: 0,
+            transactions: [],
             budgetTotal: 100,
             weeklyLimit: { amount: 40 },
             gamingLimit: { category: 'Gaming', amount: 30 },
@@ -866,18 +848,14 @@
                 gaming: { warned: false, exceeded: false }
             },
             categories: [
-                { id: 'c1', name: 'Essen', amount: 35, color: '#EC4899', icon: 'utensils' },
-                { id: 'c2', name: 'Gaming', amount: 230, color: '#8B5CF6', icon: 'gamepad' },
-                { id: 'c3', name: 'Freizeit', amount: 10, color: '#F59E0B', icon: 'ticket' },
-                { id: 'c4', name: 'Kleidung', amount: 25, color: '#10B981', icon: 'shoppingBag' },
-                { id: 'c5', name: 'Schule', amount: 50, color: '#F97316', icon: 'school' },
+                { id: 'c1', name: 'Essen', amount: 0, color: '#EC4899', icon: 'utensils' },
+                { id: 'c2', name: 'Gaming', amount: 0, color: '#8B5CF6', icon: 'gamepad' },
+                { id: 'c3', name: 'Freizeit', amount: 0, color: '#F59E0B', icon: 'ticket' },
+                { id: 'c4', name: 'Kleidung', amount: 0, color: '#10B981', icon: 'shoppingBag' },
+                { id: 'c5', name: 'Schule', amount: 0, color: '#F97316', icon: 'school' },
             ],
             savingsGoal: { name: '', target: 0, current: 0 },
-            wishlist: [
-                { id: 'w1', name: 'Kopfhörer', amount: 150, completed: false, createdAt: Date.now() - 86400000 * 3, icon: 'headphones', category: 'Technik', priority: true, image: '' },
-                { id: 'w2', name: 'Buch', amount: 20, completed: false, createdAt: Date.now() - 86400000 * 2, icon: 'book', category: 'Bücher', priority: false, image: '' },
-                { id: 'w3', name: 'Schuhe', amount: 80, completed: false, createdAt: Date.now() - 86400000 * 1, icon: 'shoppingBag', category: 'Kleidung', priority: false, image: '' }
-            ],
+            wishlist: [],
             streakDays: 0,
             lastLoginDate: null,
             graceExpiresAt: null,
@@ -1199,10 +1177,20 @@
         }
 
         function pocketAmount(value) {
-            const input = value.trim().replace(',', '.');
+            const input = String(value).trim().replace(',', '.');
             if (!/^\d+(?:\.\d{1,2})?$/.test(input)) return null;
-            const amount = Number(input);
-            return Number.isSafeInteger(Math.round(amount * 100)) ? amount : null;
+            const [whole, fraction = ''] = input.split('.');
+            const cents = Number(whole + fraction.padEnd(2, '0'));
+            const amount = cents / 100;
+            return Number.isSafeInteger(cents) && Math.round(amount * 100) === cents
+                && amount.toFixed(2) === (whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(2, '0')) ? amount : null;
+        }
+
+        function addMoneyValues(a, b) {
+            const cents = Math.round(a * 100) + Math.round(b * 100);
+            const value = cents / 100;
+            if (!validStoredMoney(a, true) || !validStoredMoney(b, true) || !Number.isSafeInteger(cents) || Math.round(value * 100) !== cents) throw new Error('Der Betrag ist zu groß.');
+            return value;
         }
 
         function adjustPocketBalance(balance, change) {
@@ -1233,6 +1221,10 @@
         function changePocket(state, command) {
             const { action, id, name, target, image, goalImage, amount, direction } = command;
             const items = state.pockets ?? [];
+            if (action === 'transfer' && (typeof amount !== 'number' || !(pocketAmount(amount) > 0)))
+                throw new Error('Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.');
+            if (['create', 'goal'].includes(action) && (typeof target !== 'number' || pocketAmount(target) === null))
+                throw new Error('Gib einen gültigen Zielbetrag ein.');
             if (action === 'create') {
                 const pocket = { id, name, target, image: '', goalImage: '', balance: 0, closed: false, history: [] };
                 return { ...state, pockets: [...items, pocket] };
@@ -1306,10 +1298,24 @@
             };
         }
 
+        const validStoredMoney = (value, signed = false) => Number.isFinite(value) && (signed || value >= 0)
+                && Number.isSafeInteger(Math.round(value * 100)) && (pocketAmount(Math.abs(value)) !== null || Math.abs(value * 100 - Math.round(value * 100)) < 1e-6);
+
+        function validTransaction(tx) {
+            const text = (v, max = 200) => typeof v === 'string' && v.length <= max;
+            return tx && text(tx.id, 128) && tx.id && ['income', 'expense', 'pocket-return'].includes(tx.type) && typeof tx.amount === 'number' && pocketAmount(tx.amount) > 0
+                && (text(tx.date, 40) && Number.isFinite(Date.parse(tx.date))) && text(tx.merchant) && text(tx.category) && text(tx.icon, 60)
+                && (tx.failed === undefined || typeof tx.failed === 'boolean')
+                && (tx.internal === undefined || typeof tx.internal === 'boolean')
+                && (tx.type !== 'pocket-return' || (text(tx.pocketId, 128) && tx.pocketId && !tx.failed));
+        }
+
         function isValidData(d) {
             if (!d || typeof d !== 'object') return false;
             if (typeof d.balance !== 'number' || !isFinite(d.balance)) return false;
-            if (!Array.isArray(d.transactions)) return false;
+            if (!validStoredMoney(d.balance, true) || (d.totalIncome !== undefined && !validStoredMoney(d.totalIncome)) || (d.totalExpenses !== undefined && !validStoredMoney(d.totalExpenses))) return false;
+            if (!Array.isArray(d.transactions) || !d.transactions.every(validTransaction)
+                || new Set(d.transactions.map(tx => tx.id)).size !== d.transactions.length) return false;
             if (!Array.isArray(d.categories) || d.categories.length === 0) return false;
             if (!d.savingsGoal || typeof d.savingsGoal.target !== 'number') return false;
             if (!Array.isArray(d.wishlist)) return false;
@@ -1334,8 +1340,7 @@
         function validateBackup(input) {
             const object = value => value && typeof value === 'object' && !Array.isArray(value);
             const text = (value, max = 200) => typeof value === 'string' && value.length <= max;
-            const money = (value, signed = false) => Number.isFinite(value) && (signed || value >= 0)
-                && Number.isSafeInteger(Math.round(value * 100)) && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+            const money = validStoredMoney;
             const date = value => text(value, 40) && Number.isFinite(Date.parse(value));
             const list = value => Array.isArray(value) && value.length <= 10000;
             const unique = items => list(items) && items.every(item => object(item) && text(item.id, 128) && item.id)
@@ -1350,12 +1355,7 @@
                 && (data.unreadCount === undefined || Number.isSafeInteger(data.unreadCount))
                 && (data.limitStatus === undefined || object(data.limitStatus)));
             requireValid(isValidData(data) && money(data.balance, true) && money(data.totalIncome) && money(data.totalExpenses));
-            requireValid(unique(data.transactions) && data.transactions.every(tx =>
-                ['income', 'expense', 'pocket-return'].includes(tx.type) && money(tx.amount) && tx.amount > 0
-                && date(tx.date) && text(tx.merchant) && text(tx.category) && text(tx.icon, 60)
-                && (tx.failed === undefined || typeof tx.failed === 'boolean')
-                && (tx.internal === undefined || typeof tx.internal === 'boolean')
-                && (tx.type !== 'pocket-return' || (text(tx.pocketId, 128) && tx.pocketId && !tx.failed))));
+            requireValid(list(data.transactions));
             requireValid(unique(data.categories) && data.categories.every(cat => text(cat.name) && cat.name.trim()
                 && money(cat.amount) && /^#[a-fA-F0-9]{6}$/.test(cat.color) && text(cat.icon, 60)));
             requireValid(text(data.savingsGoal.name) && money(data.savingsGoal.target) && money(data.savingsGoal.current));
@@ -1429,7 +1429,6 @@
             restoreRaw(STORAGE_KEY, before.finance);
             restoreRaw(JOURNEY_KEY, before.journey);
             localStorage.removeItem(RESTORE_KEY);
-            delete mem[STORAGE_KEY];
         }
 
         function calculateStreakState(data) {
@@ -1462,6 +1461,39 @@
         const AppCtx = createContext(null);
         const useApp = () => { const c = useContext(AppCtx); if (!c) throw new Error('Context missing'); return c; };
 
+        function FinanceRecovery({ raw, restore }) {
+            const [error, setError] = useState('');
+            const saveCopy = () => {
+                const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'nova-finanzdaten-original.json';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            };
+            const recover = async event => {
+                const file = event.target.files[0];
+                event.target.value = '';
+                if (!file) return;
+                try {
+                    if (file.size > BACKUP_LIMIT) throw new Error('Das Backup darf höchstens 5 MB groß sein.');
+                    const input = JSON.parse(await file.text());
+                    validateBackup(input);
+                    if (!window.confirm('Gespeicherte Finanz- und Reisedaten durch dieses Backup ersetzen?')) return;
+                    const result = await restore(input);
+                    if (result) throw new Error(result);
+                    location.reload();
+                } catch (cause) { setError(cause.message); }
+            };
+            return <main className="p-6 space-y-4">
+                <h2>App-Fehler</h2>
+                <p>Die gespeicherten Finanzdaten konnten nicht sicher geladen werden. Sichere zuerst das Original. Danach kannst du ein gültiges Backup auswählen.</p>
+                <button onClick={saveCopy}>Originaldaten herunterladen</button>
+                <label className="block">Backup wiederherstellen<input type="file" accept=".json" onChange={recover} /></label>
+                {error && <p role="alert">{error}</p>}
+            </main>;
+        }
+
         function AppProvider({ children }) {
             const [state, setState] = useState({ ...INITIAL, darkMode: true, ready: false });
             const pocketState = useRef(state);
@@ -1474,7 +1506,9 @@
             const dark = appearance.dark ?? (state.darkMode !== false);
             useLayoutEffect(() => { applyAppearance(themeId, dark, background, color); }, [themeId, dark, background, color]);
             const [loadError, setLoadError] = useState(null);
+            const recoveryRaw = useRef(null);
             const persistenceAllowed = useRef(false);
+            const persistedRaw = useRef(null);
             const [toast, setToast] = useState(null);
             const [celebrate, setCelebrate] = useState(false);
 
@@ -1508,8 +1542,10 @@
                 const t = setTimeout(() => {
                     try {
                         let data = {};
-                        const raw = store.get(STORAGE_KEY);
+                        const raw = localStorage.getItem(STORAGE_KEY);
+                        persistedRaw.current = raw;
                         if (raw !== null) {
+                            recoveryRaw.current = raw;
                             const parsed = JSON.parse(raw);
                             if (!isValidData(parsed)) throw new Error('Invalid stored data');
                             data = parsed;
@@ -1520,6 +1556,7 @@
                                 ...w
                             }));
                         }
+                        recoveryRaw.current = null;
                         const streakState = calculateStreakState(data);
                         persistenceAllowed.current = true;
                         setState(s => ({ ...s, ...data, ...streakState, ready: true }));
@@ -1584,7 +1621,16 @@
             useEffect(() => {
                 if (!state.ready || !persistenceAllowed.current) return;
                 const { darkMode, ready, ...persist } = state;
-                store.set(STORAGE_KEY, JSON.stringify(persist));
+                const raw = JSON.stringify(persist);
+                if (raw === persistedRaw.current) return;
+                try {
+                    if (localStorage.getItem(STORAGE_KEY) !== persistedRaw.current) throw new Error();
+                    localStorage.setItem(STORAGE_KEY, raw);
+                    persistedRaw.current = raw;
+                } catch {
+                    persistenceAllowed.current = false;
+                    setLoadError(new Error('Speichern fehlgeschlagen. Bitte Speicherplatz prüfen und den gespeicherten Stand neu laden.'));
+                }
             }, [state]);
 
             useEffect(() => {
@@ -1604,74 +1650,91 @@
                 setState(s => ({ ...s, unreadCount: 0 }));
             }, []);
 
-            const addIncome = useCallback((amount, note) => {
-                const amt = Math.abs(Number(amount));
-                if (!Number.isFinite(amt) || amt <= 0) return false;
-                setState(s => {
-                    const tx = { id: uid('tx'), type: 'income', amount: amt, merchant: note || 'Einzahlung', category: 'Einkommen', icon: 'plus', date: new Date().toISOString() };
-                    return { ...s, balance: s.balance + amt, totalIncome: s.totalIncome + amt, transactions: [tx, ...s.transactions] };
-                });
-                addNotification('Einzahlung', `+${fmt(amt)} € hinzugefügt`, 'success', 'plus');
-                showToast(`+${fmt(amt)} € hinzugefügt`, 'success');
-                return true;
-            }, [showToast, addNotification]);
-
-            const addExpense = useCallback((amount, merchant, category, icon) => {
-                const amt = Math.abs(Number(amount));
-                if (!Number.isFinite(amt) || amt <= 0 || !merchant || !category) return false;
-                if (state.balance - amt < 0) {
-                    setState(s => {
-                        const tx = { id: uid('tx'), type: 'expense', amount: amt, merchant, category, icon: icon || 'shoppingBag', date: new Date().toISOString(), failed: true };
-                        return { ...s, transactions: [tx, ...s.transactions] };
-                    });
-                    showToast('Nicht genug Guthaben!', 'error');
-                    return true;
-                }
-                setState(s => {
-                    const tx = { id: uid('tx'), type: 'expense', amount: amt, merchant, category, icon: icon || 'shoppingBag', date: new Date().toISOString() };
-                    let cats = [...s.categories];
-                    const idx = cats.findIndex(c => c.name === category);
-                    if (idx >= 0) cats[idx] = { ...cats[idx], amount: cats[idx].amount + amt };
-                    else cats.push({ id: uid('cat'), name: category, amount: amt, color: '#8B5CF6', icon: 'shoppingBag' });
-                    return { ...s, balance: s.balance - amt, totalExpenses: s.totalExpenses + amt, transactions: [tx, ...s.transactions], categories: cats };
-                });
-                addNotification('Ausgabe', `-${fmt(amt)} € für ${merchant}`, 'error', 'minus');
-                showToast(`-${fmt(amt)} € verbucht`, 'info');
-                return true;
-            }, [showToast, state.balance, addNotification]);
-
-            const deleteTx = useCallback((id) => {
-                const tx = state.transactions.find(t => t.id === id);
-                if (!tx) return;
-                if (tx.type === 'pocket-return') {
-                    showToast('Interne Pocket-Rückzahlungen bleiben im Verlauf erhalten.', 'info');
-                    return;
-                }
-                setState(s => {
-                    if (tx.failed) return { ...s, transactions: s.transactions.filter(t => t.id !== id) };
-                    let cats = s.categories;
-                    if (tx.type === 'expense') cats = s.categories.map(c => c.name === tx.category ? { ...c, amount: Math.max(0, c.amount - tx.amount) } : c);
-
-                    let savingsGoal = s.savingsGoal;
-                    if (tx.category === 'Sparen') {
-                        if (tx.type === 'expense') savingsGoal = { ...s.savingsGoal, current: Math.max(0, s.savingsGoal.current - tx.amount) };
-                        else if (tx.type === 'income') savingsGoal = { ...s.savingsGoal, current: s.savingsGoal.current + tx.amount };
+            // Read, check and persist both sides of a booking under the same lock used by Pockets.
+            const commitFinance = useCallback(async change => {
+                const commit = () => {
+                    const current = pocketState.current;
+                    if (!current.ready || !persistenceAllowed.current || localStorage.getItem(STORAGE_KEY) !== persistedRaw.current)
+                        throw new Error('Die Daten haben sich geändert. Bitte lade die App neu.');
+                    const result = change(current);
+                    if (!result) return false;
+                    const { next, message, type = 'success', title, icon } = result;
+                    if (title) {
+                        const entry = { id: uid('notif'), title, message, type, icon, date: new Date().toISOString() };
+                        next.notifications = [entry, ...next.notifications].slice(0, 50);
+                        next.unreadCount++;
                     }
+                    const { ready, darkMode, ...data } = next;
+                    const raw = JSON.stringify(data);
+                    localStorage.setItem(STORAGE_KEY, raw);
+                    persistedRaw.current = raw;
+                    ReactDOM.flushSync(() => setState(next));
+                    showToast(message, type);
+                    return true;
+                };
+                try {
+                    return navigator.locks ? await navigator.locks.request(STORAGE_KEY, commit) : commit();
+                } catch (error) {
+                    showToast(error instanceof DOMException ? 'Speichern fehlgeschlagen. Bitte prüfe den verfügbaren Speicherplatz.' : error.message, 'error');
+                    return false;
+                }
+            }, [showToast]);
 
-                    return {
-                        ...s,
-                        balance: s.balance + (tx.type === 'income' ? -tx.amount : tx.amount),
-                        totalIncome: tx.type === 'income' ? Math.max(0, s.totalIncome - tx.amount) : s.totalIncome,
-                        totalExpenses: tx.type === 'expense' ? Math.max(0, s.totalExpenses - tx.amount) : s.totalExpenses,
-                        transactions: s.transactions.filter(t => t.id !== id),
-                        categories: cats,
-                        savingsGoal,
-                    };
-                });
-                const sign = tx.type === 'income' ? '+' : '-';
-                addNotification('Transaktion gelöscht', `"${tx.merchant}" · ${sign}${fmt(tx.amount)} € entfernt`, 'info', 'trash');
-                showToast('Transaktion gelöscht', 'info');
-            }, [state.transactions, showToast, addNotification]);
+            const book = (kind, value, merchant, category, icon, saving = false) => commitFinance(s => {
+                const amount = pocketAmount(value);
+                if (!(amount > 0)) throw new Error('Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.');
+                if (!merchant || !category || merchant.length > 200 || category.length > 200)
+                    throw new Error('Name und Kategorie müssen zwischen 1 und 200 Zeichen lang sein.');
+                if (s.transactions.length >= 10000) throw new Error('Das Buchungslimit ist erreicht.');
+                const expense = kind === 'expense';
+                const tx = { id: uid('tx'), type: kind, amount, merchant, category, icon, date: new Date().toISOString() };
+                if (expense && amount > s.balance) {
+                    if (saving) throw new Error('Nicht genug Guthaben!');
+                    return { next: { ...s, transactions: [{ ...tx, failed: true }, ...s.transactions] }, message: 'Nicht genug Guthaben!', type: 'error' };
+                }
+                if (saving && !expense && s.savingsGoal.current < amount) throw new Error('Nicht genug im Sparziel!');
+                const next = { ...s, transactions: [tx, ...s.transactions], balance: addMoneyValues(s.balance, expense ? -amount : amount) };
+                const total = expense ? 'totalExpenses' : 'totalIncome';
+                next[total] = addMoneyValues(s[total], amount);
+                if (saving) next.savingsGoal = { ...s.savingsGoal, current: addMoneyValues(s.savingsGoal.current, expense ? amount : -amount) };
+                if (expense) {
+                    next.categories = s.categories.some(c => c.name === category)
+                        ? s.categories.map(c => c.name === category ? { ...c, amount: addMoneyValues(c.amount, amount) } : c)
+                        : [...s.categories, { id: uid('cat'), name: category, amount, icon, color: saving ? '#06B6D4' : '#8B5CF6' }];
+                }
+                // The combined balance must also remain representable by the backup format.
+                getPockets(next).filter(p => !p.closed).reduce((balance, p) => addMoneyValues(balance, p.balance), next.balance);
+                return { next, title: saving ? 'Sparen' : expense ? 'Ausgabe' : 'Einzahlung',
+                    icon: saving ? 'target' : expense ? 'minus' : 'plus', type: expense ? 'info' : 'success',
+                    message: expense ? '-' + fmt(amount) + ' € für ' + merchant : '+' + fmt(amount) + ' € hinzugefügt' };
+            });
+            const addIncome = (amount, note) => book('income', amount, note || 'Einzahlung', 'Einkommen', 'plus');
+            const addExpense = (amount, merchant, category, icon) => book('expense', amount, merchant, category, icon || 'shoppingBag');
+
+            const deleteTx = id => commitFinance(s => {
+                const tx = s.transactions.find(t => t.id === id);
+                if (!tx) return null;
+                if (tx.type === 'pocket-return') throw new Error('Interne Pocket-Rückzahlungen bleiben im Verlauf erhalten.');
+                const next = { ...s, transactions: s.transactions.filter(t => t.id !== id) };
+                if (!tx.failed) {
+                    const expense = tx.type === 'expense';
+                    const legacy = tx.category === 'Sparen' && tx.icon === 'target' && tx.merchant.startsWith('Sparziel:');
+                    if (legacy) {
+                        const pocket = getPockets(s).find(p => p.id === LEGACY_POCKET);
+                        if (!pocket || pocket.closed || (expense && s.savingsGoal.current < tx.amount)
+                            || pocket.history.some(entry => ['out', 'close'].includes(entry.kind))
+                            || s.transactions.some(t => t.id !== id && t.type === 'income' && t.category === 'Sparen' && !t.failed && t.date >= tx.date))
+                            throw new Error('Diese Sparbuchung kann nicht mehr sicher rückgängig gemacht werden.');
+                        next.savingsGoal = { ...s.savingsGoal, current: addMoneyValues(s.savingsGoal.current, expense ? -tx.amount : tx.amount) };
+                    }
+                    next.balance = addMoneyValues(s.balance, expense ? tx.amount : -tx.amount);
+                    const total = expense ? 'totalExpenses' : 'totalIncome';
+                    next[total] = Math.max(0, addMoneyValues(s[total], -tx.amount));
+                    if (expense) next.categories = s.categories.map(c => c.name === tx.category
+                        ? { ...c, amount: Math.max(0, addMoneyValues(c.amount, -tx.amount)) } : c);
+                }
+                return { next, title: 'Transaktion gelöscht', icon: 'trash', type: 'info', message: 'Transaktion gelöscht' };
+            });
 
             const addCategory = useCallback((name, color, icon) => {
                 if (state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
@@ -1709,38 +1772,11 @@
                 showToast('Sparziel aktualisiert', 'success');
             }, [showToast, addNotification]);
 
-            const addToSavings = useCallback((amount) => {
-                const amt = Math.abs(Number(amount));
-                if (!Number.isFinite(amt) || amt <= 0) return false;
-                if (state.balance - amt < 0) { showToast('Nicht genug Guthaben!', 'error'); return false; }
-                setState(s => {
-                    const tx = { id: uid('tx'), type: 'expense', amount: amt, merchant: `Sparziel: ${s.savingsGoal.name}`, category: 'Sparen', icon: 'target', date: new Date().toISOString() };
-                    let cats = [...s.categories];
-                    const idx = cats.findIndex(c => c.name === 'Sparen');
-                    if (idx >= 0) cats[idx] = { ...cats[idx], amount: cats[idx].amount + amt };
-                    else cats.push({ id: uid('cat'), name: 'Sparen', amount: amt, color: '#06B6D4', icon: 'savings' });
-                    return { ...s, balance: s.balance - amt, totalExpenses: s.totalExpenses + amt, savingsGoal: { ...s.savingsGoal, current: s.savingsGoal.current + amt }, transactions: [tx, ...s.transactions], categories: cats };
-                });
-                addNotification('Sparen', `+${fmt(amt)} € zum Sparziel`, 'success', 'target');
-                showToast(`+${fmt(amt)} € zum Sparziel`, 'success');
-                return true;
-            }, [state.balance, showToast, addNotification]);
-
-            const withdrawFromSavings = useCallback((amount) => {
-                const amt = Math.abs(Number(amount));
-                if (!Number.isFinite(amt) || amt <= 0) return false;
-                if (state.savingsGoal.current - amt < 0) { showToast('Nicht genug im Sparziel!', 'error'); return false; }
-                setState(s => {
-                    const tx = { id: uid('tx'), type: 'income', amount: amt, merchant: `Sparziel: ${s.savingsGoal.name}`, category: 'Sparen', icon: 'target', date: new Date().toISOString() };
-                    return { ...s, balance: s.balance + amt, totalIncome: s.totalIncome + amt, savingsGoal: { ...s.savingsGoal, current: s.savingsGoal.current - amt }, transactions: [tx, ...s.transactions] };
-                });
-                addNotification('Sparen', `${fmt(amt)} € vom Sparziel entnommen`, 'info', 'target');
-                showToast(`${fmt(amt)} € vom Sparziel entnommen`, 'info');
-                return true;
-            }, [state.savingsGoal.current, showToast, addNotification]);
+            const addToSavings = amount => book('expense', amount, 'Sparziel: ' + state.savingsGoal.name, 'Sparen', 'target', true);
+            const withdrawFromSavings = amount => book('income', amount, 'Sparziel: ' + state.savingsGoal.name, 'Sparen', 'target', true);
 
             const addWish = useCallback((name, amount, icon, category, image, priority) => {
-                const amt = Math.abs(Number(amount));
+                const amt = pocketAmount(amount);
                 if (!name || !name.trim() || !Number.isFinite(amt) || amt <= 0) return false;
                 setState(s => ({ ...s, wishlist: [...s.wishlist, { 
                     id: uid('wish'), 
@@ -1776,7 +1812,7 @@
             }, [state.wishlist, showToast, addNotification, triggerCelebration]);
 
             const editWish = useCallback((id, name, amount, icon, category, image, priority) => {
-                const amt = Math.abs(Number(amount));
+                const amt = pocketAmount(amount);
                 if (!name || !name.trim() || !Number.isFinite(amt) || amt <= 0) return false;
                 setState(s => ({
                     ...s,
@@ -1823,7 +1859,7 @@
             }, [addNotification, showToast]);
 
             const updateBudget = useCallback((amount) => {
-                const amt = Math.abs(Number(amount));
+                const amt = pocketAmount(amount);
                 if (!Number.isFinite(amt) || amt <= 0) return false;
                 setState(s => ({ ...s, budgetTotal: amt }));
                 addNotification('Budget', `Monatsbudget auf ${fmt(amt, 0)} € gesetzt`, 'info', 'target');
@@ -1832,7 +1868,7 @@
             }, [showToast, addNotification]);
 
             const updateWeeklyLimit = useCallback((amount) => {
-                const amt = Math.abs(Number(amount));
+                const amt = pocketAmount(amount);
                 if (!Number.isFinite(amt) || amt <= 0) return false;
                 setState(s => ({ ...s, weeklyLimit: { ...s.weeklyLimit, amount: amt }, limitStatus: { ...s.limitStatus, weekly: { warned: false, exceeded: false } } }));
                 showToast(`Wochenlimit auf ${fmt(amt, 0)} € gesetzt`, 'success');
@@ -1840,7 +1876,7 @@
             }, [showToast]);
 
             const updateGamingLimit = useCallback((category, amount) => {
-                const amt = Math.abs(Number(amount));
+                const amt = pocketAmount(amount);
                 if (!Number.isFinite(amt) || amt <= 0) return false;
                 setState(s => ({ ...s, gamingLimit: { category, amount: amt }, limitStatus: { ...s.limitStatus, gaming: { warned: false, exceeded: false } } }));
                 showToast(`Limit auf ${fmt(amt, 0)} € gesetzt`, 'success');
@@ -1891,6 +1927,7 @@
                         }
                         // Both balances and the movement history are written as one snapshot.
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                        persistedRaw.current = JSON.stringify(data);
                     } catch {
                         return command.action === 'delete'
                             ? 'Das Pocket konnte nicht gelöscht werden. Es bleibt gespeichert.'
@@ -1928,7 +1965,8 @@
                 let backup;
                 try { backup = validateBackup(input); } catch (error) { return error.message; }
                 const commit = () => {
-                    if (!pocketState.current.ready || !persistenceAllowed.current) return 'Bitte lade die App zuerst neu.';
+                    const recovering = recoveryRaw.current !== null && localStorage.getItem(STORAGE_KEY) === recoveryRaw.current;
+                    if (!recovering && (!pocketState.current.ready || !persistenceAllowed.current)) return 'Bitte lade die App zuerst neu.';
                     let staged = false;
                     try {
                         if (localStorage.getItem(RESTORE_KEY) !== null) return 'Eine Importsicherung wartet auf Wiederherstellung. Bitte neu laden.';
@@ -1961,13 +1999,16 @@
                 } catch { return 'Das Backup konnte nicht importiert werden.'; }
             }, []);
 
-            const resetAll = useCallback(() => { setState(s => ({ ...INITIAL, darkMode: s.darkMode, ready: true })); store.del(STORAGE_KEY); showToast('Daten zurückgesetzt', 'info'); }, [showToast]);
+            const resetAll = () => commitFinance(s => ({
+                next: { ...INITIAL, ready: true, darkMode: s.darkMode }, message: 'Finanzdaten zurückgesetzt'
+            }));
             const value = useMemo(() => ({
                 state, appearance, background, color, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, importBackup, resetAll, challengeJourney,
                 updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, updateGamingLimit, toggleWish, editWish,
                 setWishPriority, applyWishToSavings, celebrate, updateProfile, savePocket
             }), [state, appearance, background, color, themeId, dark, updateAppearance, toast, showToast, addIncome, addExpense, deleteTx, addCategory, deleteCategory, updateProfilePic, downloadBackup, importBackup, resetAll, challengeJourney, updateSavingsGoal, addToSavings, withdrawFromSavings, addWish, deleteWish, updateBudget, clearUnread, updateWeeklyLimit, toggleWish, editWish, setWishPriority, applyWishToSavings, celebrate, updateProfile, savePocket]);
 
+            if (loadError && recoveryRaw.current !== null) return <FinanceRecovery raw={recoveryRaw.current} restore={importBackup} />;
             if (loadError) throw loadError;
             return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
         }
@@ -2269,12 +2310,17 @@
         function Modal({ open, onClose, financeTitle, children }) {
             const visible = useMotionPresence(open);
             const panelRef = useRef(null);
-            useEffect(() => {
+            useLayoutEffect(() => {
                 if (!financeTitle || !open) return;
                 const panel = panelRef.current;
                 const trigger = document.activeElement;
-                panel?.focus({ preventScroll: true });
+                const overlay = panel.parentElement;
+                const background = Array.from(overlay.parentElement.children)
+                    .filter(el => el !== overlay && !el.inert);
+                background.forEach(el => { el.inert = true; });
+                panel.focus({ preventScroll: true });
                 return () => {
+                    background.forEach(el => { el.inert = false; });
                     const focused = document.activeElement;
                     if (trigger instanceof HTMLElement && trigger.isConnected && (panel?.contains(focused) || focused === document.body)) {
                         trigger.focus({ preventScroll: true });
@@ -2301,10 +2347,26 @@
             }, [financeTitle, visible]);
             if (!visible) return null;
 
+            const handleKey = event => {
+                const panel = event.currentTarget;
+                if (event.defaultPrevented) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    onClose();
+                } else if (event.key === 'Tab') {
+                    const buttons = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]')]
+                        .filter(el => el.getClientRects().length && !el.closest('[inert]'));
+                    const end = event.shiftKey ? buttons[0] : buttons.at(-1);
+                    if (document.activeElement === end || !buttons.includes(document.activeElement)) {
+                        event.preventDefault();
+                        (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+                    }
+                }
+            };
             const overlay = (
                 <div data-open={!!open} className={`motion-presence inset-0 z-[200] flex items-end justify-center ${financeTitle ? 'absolute finance-sheet-backdrop' : 'fixed bg-black/60 backdrop-blur-md'}`} onClick={open ? onClose : undefined}>
-                    <div ref={panelRef} data-open={!!open} inert={open ? undefined : ''} onClick={e => e.stopPropagation()}
-                        role={financeTitle ? 'dialog' : undefined} aria-label={financeTitle} tabIndex={financeTitle ? -1 : undefined}
+                    <div ref={panelRef} onKeyDown={financeTitle && open ? handleKey : undefined} data-open={!!open} inert={open ? undefined : ''} onClick={e => e.stopPropagation()}
+                        role={financeTitle ? 'dialog' : undefined} aria-modal={financeTitle ? true : undefined} aria-label={financeTitle} tabIndex={financeTitle ? -1 : undefined}
                         className={`motion-presence motion-sheet bg-app-card ${financeTitle ? 'finance-sheet' : 'w-full rounded-t-[28px] flex flex-col max-h-[90dvh] safe-bottom'}`}>
                         {children}
                     </div>
@@ -2458,6 +2520,7 @@
 
             const handleNum = (num) => {
                 if (waitingForNewValue) {
+                    setEquation(operator ? equation : '');
                     setDisplay(num);
                     setWaitingForNewValue(false);
                 } else {
@@ -2475,11 +2538,20 @@
                     case '+': return a + b;
                     case '-': return a - b;
                     case '*': return a * b;
-                    case '/': return b !== 0 ? a / b : 0;
+                    case '/': return b !== 0 ? a / b : NaN;
                     default: return b;
                 }
             };
 
+            const invalidResult = value => {
+                if (Number.isFinite(value)) return false;
+                setEquation('Nicht durch 0 teilbar');
+                setDisplay('');
+                setPrevValue(null);
+                setOperator(null);
+                setWaitingForNewValue(true);
+                return true;
+            };
             const handleOperator = (op) => {
                 const inputValue = parseFloat(display.replace(',', '.')) || 0;
                 if (prevValue === null) {
@@ -2488,6 +2560,7 @@
                 } else if (operator) {
                     const currentValue = prevValue || 0;
                     const newValue = calculate(currentValue, inputValue, operator);
+                    if (invalidResult(newValue)) return;
                     setPrevValue(newValue);
                     setDisplay(String(newValue).replace('.', ','));
                     setEquation(`${String(newValue).replace('.', ',')} ${op} `);
@@ -2510,8 +2583,8 @@
                 if (!operator || prevValue === null) return;
                 const inputValue = parseFloat(display.replace(',', '.')) || 0;
                 const newValue = calculate(prevValue, inputValue, operator);
-                const formatted = Number(newValue.toFixed(2)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
-                setDisplay(formatted);
+                if (invalidResult(newValue)) return;
+                setDisplay(String(Number(newValue.toFixed(2))).replace('.', ','));
                 setEquation('');
                 setPrevValue(null);
                 setOperator(null);
@@ -2566,7 +2639,7 @@
 
                             <div className="text-right mb-6 mt-6">
                                 <div className="text-app-textMuted text-lg h-6 mb-2 font-medium tracking-wide">{equation}</div>
-                                <div className="text-app-text text-[56px] leading-none font-light truncate tabular-nums tracking-tight">{display}</div>
+                                <div className="text-app-text text-[56px] leading-none font-light truncate tabular-nums tracking-tight">{!display ? '—' : waitingForNewValue ? Number(display.replace(',', '.')).toLocaleString('de-DE', { maximumFractionDigits: 10 }) : display}</div>
                             </div>
 
                             <div className="flex items-center justify-between bg-app-field rounded-2xl p-3 mb-6">
@@ -2683,16 +2756,23 @@
             const [amount, setAmount] = useState('');
             const [note, setNote] = useState('');
             useEffect(() => { if (open) { setAmount(''); setNote(''); } }, [open]);
-            const num = parseFloat(amount.replace(',', '.')) || 0;
+            const num = pocketAmount(amount) ?? 0;
             const valid = num > 0;
-            const handleAdd = () => { if (!valid) return; if (addIncome(num, note.trim() || 'Einzahlung')) onClose(); };
+            const pending = useRef(false);
+            const handleAdd = async () => {
+                if (!valid || pending.current) return;
+                pending.current = true;
+                if (await addIncome(num, note.trim() || 'Einzahlung')) onClose();
+                pending.current = false;
+            };
             return (
                 <Modal open={open} onClose={onClose} financeTitle="Geld hinzufügen">
                     <div className="finance-sheet-body">
                         <FinanceSheetHeader title="Geld hinzufügen" description="Der Betrag wird gutgeschrieben" onClose={onClose} />
+                        {amount && !num && <p role="alert" className="text-sm text-app-red">Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.</p>}
                         <div className="relative mb-4">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
-                            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-green focus:ring-2 focus:ring-app-green/20 transition-all tabular-nums" />
+                            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-green focus:ring-2 focus:ring-app-green/20 transition-all tabular-nums" />
                         </div>
                         <div className="flex gap-2 flex-wrap justify-center mb-5">
                             {[5, 10, 20, 50, 100].map(q => (<button key={q} type="button" onClick={() => setAmount(String(q))} className="finance-chip px-3 py-2 text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted transition-colors hover:text-app-green">+{q} €</button>))}
@@ -2715,22 +2795,26 @@
             const [newCat, setNewCat] = useState('');
             const [creatingCat, setCreatingCat] = useState(false);
             useEffect(() => { if (open) { setAmount(''); setMerchant(''); setNewCat(''); setCreatingCat(false); } }, [open]);
-            const num = parseFloat(amount.replace(',', '.')) || 0;
+            const num = pocketAmount(amount) ?? 0;
             const finalCat = creatingCat ? newCat.trim() : category;
             const valid = num > 0 && merchant.trim().length > 0 && finalCat.length > 0;
             const isOverLimit = num > state.balance;
-            const handleAdd = () => {
-                if (!valid) return;
+            const pending = useRef(false);
+            const handleAdd = async () => {
+                if (!valid || pending.current) return;
+                pending.current = true;
                 const preset = state.categories.find(c => c.name === finalCat);
-                if (addExpense(num, merchant.trim(), finalCat, preset?.icon || 'shoppingBag')) onClose();
+                if (await addExpense(num, merchant.trim(), finalCat, preset?.icon || 'shoppingBag')) onClose();
+                pending.current = false;
             };
             return (
                 <Modal open={open} onClose={onClose} financeTitle="Ausgabe hinzufügen">
                     <div className="finance-sheet-body">
                         <FinanceSheetHeader title="Ausgabe hinzufügen" description="Der Betrag wird abgezogen" onClose={onClose} />
+                        {amount && !num && <p role="alert" className="text-sm text-app-red">Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.</p>}
                         <div className="relative mb-5">
                             <span className={`absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold ${isOverLimit ? 'text-app-red' : 'text-app-textMuted'}`}>€</span>
-                            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className={`finance-amount w-full border ${isOverLimit ? 'border-app-red focus:border-app-red focus:ring-app-red/20' : 'border-app-border dark:border-app-darkBorder focus:border-app-red focus:ring-2 focus:ring-app-red/20'} rounded-2xl focus:outline-none transition-all tabular-nums`} />
+                            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className={`finance-amount w-full border ${isOverLimit ? 'border-app-red focus:border-app-red focus:ring-app-red/20' : 'border-app-border dark:border-app-darkBorder focus:border-app-red focus:ring-2 focus:ring-app-red/20'} rounded-2xl focus:outline-none transition-all tabular-nums`} />
                         </div>
                         {isOverLimit && (<p className="text-xs font-bold text-app-red text-center mb-4 anim-fade-in">⚠️ Nicht genug Guthaben! (Saldo: {fmt(state.balance)} €)</p>)}
                         <div className="space-y-4 mb-6">
@@ -2818,7 +2902,7 @@
                         <p className="text-sm text-app-textMuted dark:text-app-darkTextMuted mb-6"><span className="font-semibold text-app-text dark:text-app-darkText">{tx.merchant}</span> · {fmt(tx.amount)} €</p>
                         <div className="flex gap-2">
                             <button onClick={onClose} className="flex-1 py-3.5 rounded-2xl bg-app-field font-bold text-sm">Abbrechen</button>
-                            <button onClick={() => { deleteTx(tx.id); onClose(); }} className="flex-1 py-3.5 rounded-2xl bg-app-red text-white font-bold text-sm shadow-lg shadow-app-red/25">Entfernen</button>
+                            <button onClick={async () => { if (await deleteTx(tx.id)) onClose(); }} className="flex-1 py-3.5 rounded-2xl bg-app-red text-white font-bold text-sm shadow-lg shadow-app-red/25">Entfernen</button>
                         </div>
                     </div>
                 </Modal>
@@ -2989,9 +3073,12 @@
             const handleFileChange = (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
+                const imageError = () => showToast('Das Profilbild konnte nicht geladen werden. Wähle eine gültige Bilddatei.', 'error');
                 const reader = new FileReader();
+                reader.onerror = imageError;
                 reader.onload = (event) => {
                     const img = new Image();
+                    img.onerror = imageError;
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
                         const MAX_SIZE = 300;
@@ -3019,12 +3106,16 @@
                         const existing = JSON.parse(localStorage.getItem('nova_feedback') || '[]');
                         existing.push({ text: feedbackText, date: new Date().toISOString() });
                         localStorage.setItem('nova_feedback', JSON.stringify(existing));
-                    } catch (e) {}
+                    } catch {
+                        setIsSendingFeedback(false);
+                        showToast('Feedback konnte nicht gespeichert werden.', 'error');
+                        return;
+                    }
 
                     setIsSendingFeedback(false);
                     setShowFeedback(false);
                     setFeedbackText('');
-                    showToast('Vielen Dank! Dein Feedback wurde gesendet.', 'success');
+                    showToast('Vielen Dank! Dein Feedback wurde gespeichert.', 'success');
                 }, 800);
             };
 
@@ -3067,21 +3158,21 @@
                     <div className="flex flex-col items-center mt-2 mb-8 anim-fade-in w-full px-6">
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
                         <div onClick={() => fileInputRef.current?.click()} data-pressable="" className="relative cursor-pointer group">
-                            <img src={state.profilePic || DEFAULT_AVATAR} alt="Profil" className={`w-24 h-24 rounded-full object-cover border-2 border-transparent group-hover:border-app-primary transition-colors`} />
+                            <img src={state.profilePic || DEFAULT_AVATAR} alt="Profil" onError={e => { if (e.currentTarget.getAttribute("src") !== DEFAULT_AVATAR) e.currentTarget.src = DEFAULT_AVATAR; }} className={`w-24 h-24 rounded-full object-cover border-2 border-transparent group-hover:border-app-primary transition-colors`} />
                             <div className={`absolute bottom-0 right-0 bg-app-primary text-white p-1.5 rounded-full border-2 border-app-bg`}>
                                 <Icon name="pencil" size={14} />
                             </div>
                         </div>
                         <div onClick={onOpenProfileEdit} data-pressable="" className="cursor-pointer group flex flex-col items-center mt-4 w-full">
-                            <div className="flex items-center justify-center gap-2 max-w-full min-w-0">
-                                <h1 className={`min-w-0 break-words text-center text-2xl font-bold ${mainText} group-hover:text-app-accent transition-colors`}>
+                            <div className="grid max-w-full grid-cols-[1.75rem_minmax(0,auto)_1.75rem] items-center justify-items-center gap-x-2">
+                                <h1 className={`col-start-2 row-start-1 min-w-0 [overflow-wrap:anywhere] text-center text-2xl font-bold ${mainText} group-hover:text-app-accent transition-colors`}>
                                     {state.userName}
                                 </h1>
                                 {challengeJourney.journey?.completed === JOURNEY_LENGTH && challengeJourney.journey?.token?.id === JOURNEY_TOKEN &&
-                                    <span role="img" aria-label="Nova-Reise abgeschlossen" title="Nova-Reise abgeschlossen" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-app-selected text-app-accent"><Icon name="trophy" size={16} /></span>}
-                                <Icon name="pencil" size={16} className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                                    <span role="img" aria-label="Nova-Reise abgeschlossen" title="Nova-Reise abgeschlossen" className="col-start-1 row-start-1 grid h-7 w-7 place-items-center rounded-full bg-app-selected text-app-accent"><Icon name="trophy" size={16} /></span>}
+                                <Icon name="pencil" size={16} className="col-start-3 row-start-1 opacity-0 group-hover:opacity-100 transition-opacity" />
                             </div>
-                            <div className={`flex items-center justify-center gap-1.5 mt-1 ${mutedText}`}>
+                            <div className={`mt-1 max-w-full text-center [overflow-wrap:anywhere] ${mutedText}`}>
                                 <span className="text-sm font-medium">{state.userTag}</span>
                             </div>
                         </div>
@@ -3114,12 +3205,12 @@
                             <p className={`text-sm ${mutedText} text-center mb-6`}>Wie viel möchtest du im Monat ausgeben?</p>
                             <div className="relative mb-4">
                                 <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-app-textMuted`}>€</span>
-                                <input type="text" inputMode="decimal" value={budgetInput} onChange={e => setBudgetInput(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder={String(state.budgetTotal)} className={`w-full border rounded-2xl pl-12 pr-4 py-4 text-2xl font-black text-center focus:outline-none tabular-nums bg-app-field border-app-border focus:border-app-accent text-app-text`} />
+                                <input type="text" inputMode="decimal" value={budgetInput} onChange={e => setBudgetInput(e.target.value)} placeholder={String(state.budgetTotal)} className={`w-full border rounded-2xl pl-12 pr-4 py-4 text-2xl font-black text-center focus:outline-none tabular-nums bg-app-field border-app-border focus:border-app-accent text-app-text`} />
                             </div>
                             <div className="flex gap-2 flex-wrap justify-center mb-5">
                                 {[50, 100, 200, 500].map(q => (<button key={q} type="button" onClick={() => setBudgetInput(String(q))} className={`px-3.5 py-2 rounded-full text-xs font-bold transition-colors bg-app-field text-app-textMuted hover:bg-app-selected hover:text-app-accent`}>{q} €</button>))}
                             </div>
-                            <button onClick={() => { const n = parseFloat(budgetInput.replace(',', '.')) || 0; if (n > 0 && updateBudget(n)) { setShowBudget(false); setBudgetInput(''); } }} className="w-full py-4 rounded-2xl bg-app-primary text-white font-bold text-sm shadow-lg shadow-app-primary/25">Budget speichern</button>
+                            <button onClick={() => { const n = pocketAmount(budgetInput) ?? 0; if (n > 0 && updateBudget(n)) { setShowBudget(false); setBudgetInput(''); } }} className="w-full py-4 rounded-2xl bg-app-primary text-white font-bold text-sm shadow-lg shadow-app-primary/25">Budget speichern</button>
                         </div>
                     </Modal>
 
@@ -3144,7 +3235,7 @@
                                     </div>
                                 </section>}
                                 {importError && <p role="alert" className="text-sm text-app-red">{importError}</p>}
-                                <button disabled={importBusy} onClick={() => { if (window.confirm('Wirklich alle Daten löschen? Dies kann nicht rückgängig gemacht werden.')) { resetAll(); closeData(); onClose(); } }} className="w-full py-4 rounded-2xl bg-app-red/10 dark:bg-red-500/10 text-app-red dark:text-red-500 font-bold text-sm flex items-center justify-center gap-2 hover:bg-app-red dark:hover:bg-red-500 hover:text-white dark:hover:text-white transition-colors border border-app-red/20 dark:border-red-500/20">
+                                <button disabled={importBusy} onClick={async () => { if (window.confirm('Finanzdaten und Profil zurücksetzen? Reise, Abzeichen, Darstellung und lokal gespeichertes Feedback bleiben erhalten.')) { if (await resetAll()) { closeData(); onClose(); } } }} className="w-full py-4 rounded-2xl bg-app-red/10 dark:bg-red-500/10 text-app-red dark:text-red-500 font-bold text-sm flex items-center justify-center gap-2 hover:bg-app-red dark:hover:bg-red-500 hover:text-white dark:hover:text-white transition-colors border border-app-red/20 dark:border-red-500/20">
                                     <Icon name="trash" size={18} /> App zurücksetzen
                                 </button>
                                 <p className="text-xs text-app-textMuted">Beim Zurücksetzen bleiben deine Challenge-Reise und dein Reise-Token erhalten.</p>
@@ -3174,10 +3265,10 @@
                                 {isSendingFeedback ? (
                                     <span className="flex items-center gap-2">
                                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                                        Wird gesendet...
+                                        Wird gespeichert...
                                     </span>
                                 ) : (
-                                    <><Icon name="send" size={18} /> Feedback senden</>
+                                    <><Icon name="send" size={18} /> Feedback speichern</>
                                 )}
                             </button>
                         </div>
@@ -3235,7 +3326,7 @@
 
             return (
                 <div className="px-5 pt-14 pb-32">
-                    <header className={`home-header flex items-center justify-between mb-6 ${initialHome ? '' : 'anim-slide-up'}`}>
+                    <header className={`home-header flex flex-wrap gap-y-2 items-center justify-between mb-6 ${initialHome ? '' : 'anim-slide-up'}`}>
                         <div className="flex items-center gap-3">
                             <button ref={introTarget} data-intro-target="" onClick={onOpenSettings} className="relative w-10 h-10 rounded-full bg-gradient-to-br from-app-purple to-app-pink p-[2px] group overflow-hidden transition-transform">
                                 <HomeAvatar profilePic={profilePic} />
@@ -3247,10 +3338,10 @@
                         </div>
 
                         <div className="flex gap-2">
-                            <button onClick={onOpenCalculator} className="group relative w-10 h-10 rounded-full bg-app-card border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-accent dark:hover:text-app-accent hover:scale-110 transition-all duration-300">
+                            <button aria-label="Rechner öffnen" onClick={onOpenCalculator} className="group relative w-10 h-10 rounded-full bg-app-card border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-accent dark:hover:text-app-accent hover:scale-110 transition-all duration-300">
                                 <Icon name="calculator" size={20} className="transition-colors" />
                             </button>
-                            <button onClick={onOpenNotifications} className="group relative w-10 h-10 rounded-full bg-app-card border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-accent dark:hover:text-app-accent hover:scale-110 transition-all duration-300">
+                            <button aria-label="Benachrichtigungen öffnen" onClick={onOpenNotifications} className="group relative w-10 h-10 rounded-full bg-app-card border border-app-border dark:border-app-darkBorder flex items-center justify-center text-app-textMuted hover:text-app-accent dark:hover:text-app-accent hover:scale-110 transition-all duration-300">
                                 <Icon name="bell" size={20} className={`transition-colors ${isRinging ? 'animate-bell-ring' : ''}`} />
                                 {unreadCount > 0 && (
                                     <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-app-red rounded-full border-2 border-white dark:border-app-darkCard shadow-sm animate-pulse"></span>
@@ -3990,7 +4081,7 @@
                 setImage(''); setPriority(false); setEditingId(null);
             };
 
-            const num = parseFloat(amount.replace(',', '.')) || 0;
+            const num = pocketAmount(amount) ?? 0;
             const valid = name.trim().length > 0 && num > 0;
 
             const activeWishlist = state.wishlist.filter(w => !w.completed);
@@ -4133,7 +4224,7 @@
                             <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="z.B. Neue Kopfhörer" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-app-amber focus:ring-2 focus:ring-app-amber/20" />
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-app-textMuted">€</span>
-                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-amber focus:ring-2 focus:ring-app-amber/20 tabular-nums" />
+                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-amber focus:ring-2 focus:ring-app-amber/20 tabular-nums" />
                             </div>
 
                             <div>
@@ -4192,8 +4283,8 @@
             const [target, setTarget] = useState('');
             const [amount, setAmount] = useState('');
             useEffect(() => { if (open) { setName(savingsGoal.name); setTarget(String(savingsGoal.target)); setAmount(''); } }, [open, savingsGoal]);
-            const targetNum = parseFloat(target.replace(',', '.')) || 0;
-            const amtNum = parseFloat(amount.replace(',', '.')) || 0;
+            const targetNum = pocketAmount(target) ?? 0;
+            const amtNum = pocketAmount(amount) ?? 0;
             const validGoal = name.trim().length > 0 && targetNum > 0;
             const validAmt = amtNum > 0;
             const canDeposit = validAmt && amtNum <= balance;
@@ -4213,7 +4304,7 @@
                                 <label className="text-xs font-semibold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Zielbetrag (€)</label>
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-app-textMuted">€</span>
-                                    <input type="text" inputMode="decimal" value={target} onChange={e => setTarget(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-pink focus:ring-2 focus:ring-app-pink/20 tabular-nums" />
+                                    <input type="text" inputMode="decimal" value={target} onChange={e => setTarget(e.target.value)} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-pink focus:ring-2 focus:ring-app-pink/20 tabular-nums" />
                                 </div>
                             </div>
                             <button onClick={handleSave} disabled={!validGoal} className={`finance-action w-full py-3 rounded-2xl font-bold text-sm transition-all ${validGoal ? 'bg-app-pink text-white shadow-lg shadow-app-pink/25' : 'bg-app-field text-app-textMuted'}`}>Ziel speichern</button>
@@ -4223,11 +4314,11 @@
                             <p className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted uppercase tracking-wider mb-3">Geld verschieben</p>
                             <div className="relative mb-3">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-app-textMuted">€</span>
-                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 tabular-nums" />
+                                <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" className="w-full border border-app-border dark:border-app-darkBorder rounded-2xl pl-8 pr-4 py-3 text-sm focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 tabular-nums" />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                                <button onClick={() => { if (canDeposit && addToSavings(amtNum)) setAmount(''); }} disabled={!canDeposit} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canDeposit ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-app-field text-app-textMuted'}`}>+ Einzahlen</button>
-                                <button onClick={() => { if (canWithdraw && withdrawFromSavings(amtNum)) setAmount(''); }} disabled={!canWithdraw} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canWithdraw ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted'}`}>− Entnehmen</button>
+                                <button onClick={async () => { if (canDeposit && await addToSavings(amtNum)) setAmount(''); }} disabled={!canDeposit} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canDeposit ? 'bg-app-green text-white shadow-lg shadow-app-green/25' : 'bg-app-field text-app-textMuted'}`}>+ Einzahlen</button>
+                                <button onClick={async () => { if (canWithdraw && await withdrawFromSavings(amtNum)) setAmount(''); }} disabled={!canWithdraw} className={`finance-action py-3 rounded-2xl font-bold text-xs transition-all ${canWithdraw ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted'}`}>− Entnehmen</button>
                             </div>
                             <p className="text-[10px] text-app-textMuted dark:text-app-darkTextMuted mt-2 text-center tabular-nums">Guthaben: {fmt(balance)} € · Sparziel: {fmt(savingsGoal.current)} €</p>
                         </div>
@@ -4432,7 +4523,7 @@
             useEffect(() => { if (open) setAmount(String(state.weeklyLimit.amount)); }, [open, state.weeklyLimit]);
             
             const handleSave = () => {
-                const num = parseFloat(amount.replace(',', '.')) || 0;
+                const num = pocketAmount(amount) ?? 0;
                 if (num > 0 && updateWeeklyLimit(num)) onClose();
             };
 
@@ -4442,7 +4533,7 @@
                         <FinanceSheetHeader title="Wochenlimit anpassen" description="Setze dein Limit für die Woche." onClose={onClose} />
                         <div className="relative mb-5">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
-                            <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all tabular-nums" />
+                            <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all tabular-nums" />
                         </div>
                         <button onClick={handleSave} className="finance-action w-full py-4 rounded-2xl bg-app-primary text-white font-bold text-sm shadow-lg shadow-app-primary/25">Limit speichern</button>
                     </div>
@@ -4463,7 +4554,7 @@
             }, [open, state.gamingLimit]);
             
             const handleSave = () => {
-                const num = parseFloat(amount.replace(',', '.')) || 0;
+                const num = pocketAmount(amount) ?? 0;
                 if (num > 0 && category && updateGamingLimit(category, num)) onClose();
             };
 
@@ -4487,12 +4578,12 @@
                                 <label className="text-xs font-bold text-app-textMuted dark:text-app-darkTextMuted mb-1.5 block">Limit (€)</label>
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-base font-semibold text-app-textMuted">€</span>
-                                    <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all tabular-nums" />
+                                    <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" className="finance-amount w-full border border-app-border dark:border-app-darkBorder rounded-2xl focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 transition-all tabular-nums" />
                                 </div>
                             </div>
                         </div>
 
-                        <button onClick={handleSave} disabled={!category || !(parseFloat(amount) > 0)} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${category && parseFloat(amount) > 0 ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}>Limit speichern</button>
+                        <button onClick={handleSave} disabled={!category || !(pocketAmount(amount) > 0)} className={`finance-action w-full py-4 rounded-2xl font-bold text-sm transition-all duration-200 ${category && pocketAmount(amount) > 0 ? 'bg-app-primary text-white shadow-lg shadow-app-primary/25' : 'bg-app-field text-app-textMuted cursor-not-allowed'}`}>Limit speichern</button>
                     </div>
                 </Modal>
             );
